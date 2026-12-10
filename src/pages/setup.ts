@@ -38,10 +38,11 @@ const SETUP_CSS = `
 .ic{font-size:.85em;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:var(--radius);padding:.05em .35em;color:var(--text);word-break:break-word;}
 
 /* ---- overview */
-.ov{width:100%;max-width:1100px;}
+.ov{width:100%;max-width:820px;}
 .ov h1{margin-bottom:.85rem;}
 .ov .subtitle{max-width:52ch;font-size:1rem;}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-top:2.5rem;}
+/* Nine apps: a 3 x 3 grid at every width. */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2.5rem;}
 .card-app{
   position:relative;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;
@@ -54,8 +55,6 @@ const SETUP_CSS = `
 .card-app:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;}
 .card-app svg{width:30px;height:30px;}
 .card-app .name{font-family:var(--font-body);font-weight:500;font-size:1rem;line-height:1.25;}
-.card-app .badge{font-size:.7rem;color:var(--text-dim);margin-top:-.6rem;}
-.card-app.muted svg,.card-app.muted .name{opacity:.55;}
 .ov-help{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem;}
 .ov-help span{font-size:.8rem;color:var(--text-dim);}
 .ov-help a{font-size:.875rem;color:var(--text-muted);text-decoration:none;}
@@ -153,20 +152,18 @@ main.docs{align-items:stretch;}
 .su-hint{margin-top:1rem;}
 
 @media (max-width:960px){
-  .grid{grid-template-columns:repeat(4,1fr);}
   .docs-wrap{grid-template-columns:200px minmax(0,1fr);gap:2.5rem;}
 }
 @media (max-width:800px){
-  .grid{grid-template-columns:repeat(3,1fr);}
   .docs-wrap{display:block;}
   .side{display:none;}
   .back{display:inline-flex;}
 }
 @media (max-width:560px){
-  .grid{grid-template-columns:repeat(2,1fr);gap:.75rem;margin-top:2rem;}
-  .card-app{min-height:128px;gap:.8rem;}
-  .card-app svg{width:28px;height:28px;}
-  .card-app .name{font-size:.92rem;}
+  .grid{gap:.5rem;margin-top:2rem;}
+  .card-app{min-height:108px;gap:.65rem;padding:1rem .35rem;border-radius:10px;}
+  .card-app svg{width:24px;height:24px;}
+  .card-app .name{font-size:.8rem;}
   .cando{grid-template-columns:1fr;}
   .doc h2{margin-top:2.25rem;padding-top:1.5rem;}
   .alt-card{padding:1.15rem 1rem;}
@@ -239,10 +236,9 @@ ${SETUP_SCRIPT}
 // --------------------------------------------------------------- overview
 
 function renderOverview(base: string): Response {
-  const cards = CLIENTS.map(cl => `<a class="card-app${cl.unsupported ? " muted" : ""}" href="${pageUrl(base, cl.id)}">
+  const cards = CLIENTS.map(cl => `<a class="card-app" href="${pageUrl(base, cl.id)}">
       ${icon(cl.id)}
       <span class="name">${escapeHtml(cl.name)}</span>
-      ${cl.unsupported ? `<span class="badge">Not supported</span>` : ""}
     </a>`).join("");
   const help = TOPICS.map(t => `<a href="${pageUrl(base, t.id)}">${escapeHtml(t.name)}</a>`).join("");
   return shell(base,
@@ -333,7 +329,7 @@ function renderClient(base: string, cl: Client): Response {
     ${usage}
     ${trouble}
     ${disconnect}`;
-  return docShell(base, cl.id, cl.unsupported ? `${cl.name} (not supported)` : `Connect ${cl.name}`,
+  return docShell(base, cl.id, `Connect ${cl.name}`,
     `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, base));
 }
 

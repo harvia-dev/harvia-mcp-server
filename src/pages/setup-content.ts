@@ -39,7 +39,6 @@ export interface Client {
   tips?: string[];
   troubleshooting?: QA[];
   disconnect?: string;
-  unsupported?: boolean;
 }
 
 export const b = (s: string) => `<strong>${s}</strong>`;
@@ -219,15 +218,6 @@ export const CLIENTS: Client[] = [
       { q: `harvia asks me to sign in again`, a: `Type ${c("/mcp")} and sign in with your MyHarvia account.` },
     ],
     disconnect: `Run:${CODE("copilot mcp remove harvia")}`,
-  },
-  {
-    id: "copilot",
-    name: "Microsoft Copilot",
-    where: "Not supported",
-    intro: `Harvia doesn't work with ${b("Microsoft Copilot")}, ${b("Microsoft 365 Copilot")} or ${b("Copilot Studio")} at the moment.`,
-    steps: [],
-    tips: [`Using GitHub Copilot in the terminal? ${LINK("copilot-cli", "GitHub Copilot CLI")} works.`],
-    unsupported: true,
   },
   {
     id: "other",
