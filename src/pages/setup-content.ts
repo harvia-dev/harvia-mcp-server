@@ -74,54 +74,91 @@ const PASTE = `Paste this command into the terminal and press ${kbd("Return")}:`
 const BROWSER_SIGN_IN: Step = { html: `Your browser opens a Harvia sign-in page. ${SIGN_IN}.` };
 const NOT_FOUND = (cmd: string) => `If Terminal says ${c(`${cmd}: command not found`)}, install it first.`;
 
+// Antigravity's app, CLI and IDE share one MCP config and one sign-in, so
+// all three pages add Harvia with the same command.
+const AGY_NOTES = [
+  `The first step uses the Antigravity CLI (${c("agy")}). If Terminal says ${c("agy: command not found")}, install it from the ${ext("https://antigravity.google/docs", "Antigravity install guide")}.`,
+];
+const AGY_ADD: Step = { html: PASTE, code: `agy mcp add harvia ${SERVER_URL}`, result: `Added MCP server "harvia" (http)` };
+const AGY_CLI_SIGN_IN: Step[] = [
+  { html: `Start the Antigravity CLI: type ${c("agy")} and press ${kbd("Return")}.` },
+  { html: `Type ${c("/mcp")} and press ${kbd("Return")}. Choose ${b("harvia")}, then ${b("Authenticate")}.` },
+  BROWSER_SIGN_IN,
+  { html: `Copy the code shown on the ${b("Google Antigravity")} page, paste it into the terminal and press ${kbd("Return")}.` },
+];
+const AGY_DISCONNECT = `Open Terminal, paste this command and press Return. It removes Harvia from the Antigravity app, CLI and IDE:${CODE("agy mcp remove harvia")}`;
+
 /** Alphabetical within each group, except that the catch-all comes last. */
 export const CLIENTS: Client[] = [
   {
-    id: "antigravity",
-    name: "Antigravity",
+    id: "antigravity-app",
+    name: "Antigravity App",
     group: "dev",
-    where: "App, CLI & IDE",
-    intro: `Add Harvia to Antigravity and sign in with MyHarvia. The app, CLI and IDE share this setup.`,
-    notes: [
-      `You need the Antigravity CLI (${c("agy")}). If Terminal says ${c("agy: command not found")}, install it from the ${ext("https://antigravity.google/docs", "Antigravity install guide")}.`,
-    ],
+    where: "Desktop app",
+    intro: `Add Harvia to the Antigravity app and sign in with MyHarvia.`,
+    notes: AGY_NOTES,
     steps: [
       OPEN_TERMINAL,
-      { html: PASTE, code: `agy mcp add harvia ${SERVER_URL}`, result: `Added MCP server "harvia" (http)` },
+      AGY_ADD,
+      { html: `Open the Antigravity app and click ${b("Customizations")} in the left sidebar.` },
+      { html: `Open ${b("Installed")} → ${b("MCP Servers")} and click ${b("Authenticate")} next to ${b("harvia")}.` },
+      BROWSER_SIGN_IN,
+      { html: `Copy the code shown on the ${b("Google Antigravity")} page.` },
+      { html: `Back in the Antigravity app, paste it into the ${b("Paste code")} field and click ${b("Submit")}.` },
+    ],
+    usage: `Ask the agent:`,
+    check: `in ${b("Customizations")} → ${b("Installed")} → ${b("MCP Servers")}, harvia shows its tools as enabled.`,
+    troubleshooting: [
+      { q: `The browser page shows a code, and nothing else happens`, a: `That's expected. Copy the code and paste it into the ${b("Paste code")} field in the Antigravity app, then click ${b("Submit")}.` },
+      { q: `harvia shows as not signed in`, a: `Open ${b("Customizations")} → ${b("Installed")} → ${b("MCP Servers")}, click ${b("Authenticate")} next to harvia and sign in again.` },
+    ],
+    disconnect: AGY_DISCONNECT,
+  },
+  {
+    id: "antigravity-cli",
+    name: "Antigravity CLI",
+    group: "dev",
+    where: "CLI",
+    intro: `Add Harvia to the Antigravity CLI and sign in with MyHarvia.`,
+    notes: AGY_NOTES,
+    steps: [
+      OPEN_TERMINAL,
+      AGY_ADD,
+      ...AGY_CLI_SIGN_IN,
+    ],
+    usage: `Ask the agent:`,
+    check: `in the Antigravity CLI, type ${c("/mcp")}. harvia shows as connected. It can say ${b("initializing")} for about a minute. If it stays that way, quit ${c("agy")} and start it again.`,
+    troubleshooting: [
+      { q: `The browser page shows a code, and nothing else happens`, a: `That's expected. Copy the code, paste it into the terminal and press Return.` },
+      { q: `harvia shows as not signed in`, a: `In the Antigravity CLI, type ${c("/mcp")}, choose ${b("harvia")} → ${b("Authenticate")} and sign in again.` },
+    ],
+    disconnect: AGY_DISCONNECT,
+  },
+  {
+    id: "antigravity-ide",
+    name: "Antigravity IDE",
+    group: "dev",
+    where: "IDE",
+    intro: `Add Harvia to the Antigravity IDE and sign in with MyHarvia.`,
+    notes: AGY_NOTES,
+    steps: [
+      OPEN_TERMINAL,
+      AGY_ADD,
     ],
     signIn: {
-      intro: `Sign in once, in the app or in the CLI. Both ask you to copy a code back after the MyHarvia sign-in.`,
+      intro: `The IDE uses the same sign-in as the Antigravity app and CLI. If you've already signed in there, you're done: just ask the agent. Otherwise, sign in once from Terminal:`,
       paths: [
-        {
-          title: "In the Antigravity app",
-          steps: [
-            { html: `Open the Antigravity app and click ${b("Customizations")} in the left sidebar.` },
-            { html: `Open ${b("Installed")} → ${b("MCP Servers")} and click ${b("Authenticate")} next to ${b("harvia")}.` },
-            BROWSER_SIGN_IN,
-            { html: `Copy the code shown on the ${b("Google Antigravity")} page.` },
-            { html: `Back in Antigravity, paste it into the ${b("Paste code")} field and click ${b("Submit")}.` },
-          ],
-          check: `harvia shows its tools as enabled.`,
-        },
-        {
-          title: "In the Antigravity CLI",
-          steps: [
-            { html: `In Terminal, type ${c("agy")} and press ${kbd("Return")}.` },
-            { html: `Type ${c("/mcp")} and press ${kbd("Return")}. Choose ${b("harvia")}, then ${b("Authenticate")}.` },
-            BROWSER_SIGN_IN,
-            { html: `Copy the code shown on the page, paste it into the terminal and press ${kbd("Return")}.` },
-          ],
-          check: `type ${c("/mcp")} again; harvia shows as connected. It can say ${b("initializing")} for about a minute. If it stays that way, quit ${c("agy")} and start it again.`,
-        },
+        { title: "Sign in from Terminal", steps: AGY_CLI_SIGN_IN },
       ],
-      after: `${b("IDE:")} the Antigravity IDE uses the same sign-in. Once you've signed in in the app or CLI, just ask the agent.`,
+      after: `Then go back to the IDE and start a new conversation with the agent.`,
     },
-    usage: `Ask the agent:`,
+    usage: `In the IDE, ask the agent:`,
+    check: `the agent answers with your saunas. In Terminal, ${c("agy mcp list")} shows harvia as enabled.`,
     troubleshooting: [
-      { q: `harvia shows as not signed in`, a: `Sign in again with one of the two ways above.` },
-      { q: `The browser page shows a code, and nothing else happens`, a: `That's expected. Copy the code and paste it back into Antigravity: the ${b("Paste code")} field in the app, or the terminal in the CLI.` },
+      { q: `The agent doesn't use Harvia`, a: `Sign in from Terminal as shown above, then start a new conversation in the IDE.` },
+      { q: `The browser page shows a code, and nothing else happens`, a: `That's expected. Copy the code, paste it into the terminal and press Return.` },
     ],
-    disconnect: `Open Terminal, paste this command and press Return:${CODE("agy mcp remove harvia")}`,
+    disconnect: AGY_DISCONNECT,
   },
   {
     id: "chatgpt",
@@ -252,7 +289,7 @@ export const CLIENTS: Client[] = [
     intro: `Add Harvia to Gemini CLI for all your folders and sign in with MyHarvia.`,
     notes: [
       `Install Gemini CLI first: ${ext("https://geminicli.com/docs/get-started/installation/", "Gemini CLI install guide")}. ${NOT_FOUND("gemini")}`,
-      `Google has moved free and Google One accounts from Gemini CLI to Antigravity CLI. If that's you, follow the ${LINK("antigravity", "Antigravity")} guide instead.`,
+      `Google has moved free and Google One accounts from Gemini CLI to Antigravity CLI. If that's you, follow the ${LINK("antigravity-cli", "Antigravity CLI")} guide instead.`,
     ],
     steps: [
       OPEN_TERMINAL,

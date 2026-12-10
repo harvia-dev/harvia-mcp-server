@@ -30,7 +30,7 @@ function pageLink(base: string, slug: string, label: string): string {
 }
 
 function icon(id: string): string {
-  return BRAND_ICONS[id] ?? "";
+  return BRAND_ICONS[id] ?? BRAND_ICONS[id.replace(/-(app|cli|ide)$/, "")] ?? "";
 }
 
 // ------------------------------------------------------------------ shell
@@ -423,6 +423,8 @@ export function handleSetupDoc(request: Request, slug: string): Response {
   if (Object.prototype.hasOwnProperty.call(MOVED_TO_FAQ, slug)) return Response.redirect(faqUrl(base, MOVED_TO_FAQ[slug]), 302);
   // Old bookmarks of the personal URL page: only revoking is left.
   if (slug === "personal-url") return Response.redirect(`${base}/setup/revoke`, 302);
+  // Antigravity used to be one page; it now has one per form.
+  if (slug === "antigravity") return Response.redirect(pageUrl(base, "antigravity-app"), 301);
   const cl = CLIENTS.find(c => c.id === slug);
   return cl ? renderClient(base, cl) : Response.redirect(pageUrl(base, ""), 302);
 }
