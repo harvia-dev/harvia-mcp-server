@@ -8,14 +8,7 @@ import { escapeHtml } from "../utils.js";
  * host served the page: a user who lands on workers.dev or localhost should
  * still be told to use the canonical URL.
  */
-export const SERVER_URL: string = "https://www.harvialabs.com/harvia-mcp/mcp";
-
-/**
- * ChatGPT cannot complete OAuth through the harvialabs.com proxy yet, so it
- * gets the worker's own address. Once the Vercel rewrite is fixed, set this to
- * SERVER_URL and the ChatGPT-specific wording disappears.
- */
-export const CHATGPT_URL: string = "https://harvia-mcp.mobile-apps.workers.dev/mcp";
+export const SERVER_URL = "https://www.harvialabs.com/harvia-mcp/mcp";
 
 export interface Step {
   html: string;
@@ -105,8 +98,8 @@ export const CLIENTS: Client[] = [
       { html: `Open ${ext("https://chatgpt.com/plugins", "chatgpt.com/plugins")}.` },
       { html: `Click ${b("+")} and choose ${b("Add custom MCP server")}.` },
       {
-        html: `Name it ${b("Harvia")}. Under ${b("Connection")}, paste this URL${CHATGPT_URL !== SERVER_URL ? " (ChatGPT uses its own address for now)" : ""}:`,
-        code: CHATGPT_URL,
+        html: `Name it ${b("Harvia")}. Under ${b("Connection")}, paste the server URL:`,
+        code: SERVER_URL,
       },
       { html: `Set ${b("Authentication")} to ${b("OAuth")}. Tick ${b("I understand and want to continue")} and click ${b("Create as a plugin")}.` },
       { html: `${SIGN_IN} when asked.` },
