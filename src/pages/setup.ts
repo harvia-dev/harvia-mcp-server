@@ -1,7 +1,7 @@
 import { escapeHtml, getPublicBase, getDocsBase } from "../utils.js";
 import { BRAND_FONTS, stylesLink, THEME_COLOR, setupHeader, siteFooter } from "../templates.js";
 import { BRAND_ICONS } from "../icons.js";
-import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, FIRST_USE, COMMON_TROUBLE, Client, Step } from "./setup-content.js";
+import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, COMMON_TROUBLE, Client, Step } from "./setup-content.js";
 
 // The setup docs: an app grid and FAQ at /setup, and one documentation-style
 // page per AI app at /setup/<app> (sidebar, page, "On this page"). Content is
@@ -381,7 +381,7 @@ function renderClient(pub: string, docs: string, cl: Client): Response {
     ? `${h2("usage", "Usage")}
        <p>${cl.usage}</p>
        ${codeBlock(EXAMPLE_PROMPT, true)}
-       ${callout("info", `<p>${FIRST_USE}</p>`)}
+       ${cl.permission ? callout("info", `<p>${cl.permission}</p>`) : ""}
        ${cl.check ? callout("ok", `<p>${cl.check.charAt(0).toUpperCase() + cl.check.slice(1)}</p>`, "Check that it's connected") : ""}
        <p class="tip">More ideas: <a href="${faqUrl(docs, "what-can-it-do")}">What can I ask the AI to do?</a></p>`
     : "";
