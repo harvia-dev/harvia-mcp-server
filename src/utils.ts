@@ -58,3 +58,21 @@ export function getPublicBase(request: Request): string {
   }
   return `${url.protocol}//${url.host}`;
 }
+
+/**
+ * Base URL of the setup docs, for links between docs pages.
+ *
+ * In production harvialabs.com rewrites /docs/* to this worker's /setup/*,
+ * so the docs live at https://www.harvialabs.com/docs. Without a forwarded
+ * host (workers.dev, local dev) they stay at <public base>/setup.
+ * Assets and the MCP endpoint keep using getPublicBase.
+ */
+export function getDocsBase(request: Request): string {
+  const url = new URL(request.url);
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  if (forwardedHost) {
+    return `${forwardedProto}://${forwardedHost}/docs`;
+  }
+  return `${getPublicBase(request)}/setup`;
+}

@@ -2,7 +2,7 @@
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the Harvia [MyHarvia Cloud API](https://harvia.io/api) to AI assistants. Lets Claude (or any MCP-compatible client) control and monitor Harvia sauna devices through natural language.
 
-Deployed as a **Cloudflare Worker** with a web-based setup UI. No local installation required — users connect via the [setup page](https://www.harvialabs.com/harvia-mcp/setup).
+Deployed as a **Cloudflare Worker** with a web-based setup UI. No local installation required — users connect via the [setup page](https://www.harvialabs.com/docs).
 
 The MCP server includes main features of the device, events and data services of the [MyHarvia Cloud API](https://harvia.io/api).
 
@@ -18,13 +18,9 @@ The MCP server includes main features of the device, events and data services of
 
 ## How it works
 
-There are two ways to connect:
+Add the MCP URL as a connector in your AI app. The app handles the OAuth 2.1 flow and asks you to sign in with your MyHarvia account. The [setup page](https://www.harvialabs.com/docs) has step-by-step guides per app.
 
-**OAuth 2.1 (primary)** — Add the MCP URL as a connector in Claude.ai. Claude handles the OAuth flow automatically and prompts you to sign in with your MyHarvia account.
-
-**Personal URL (alternative)** — Visit the [setup page](https://www.harvialabs.com/harvia-mcp/setup), sign in with your MyHarvia credentials, and receive a personal MCP URL to add directly to any MCP client. URLs are valid for 1 year and can be revoked at any time from the setup page.
-
-In both cases, when Claude calls a tool the Worker looks up the session, refreshes the Harvia token if needed, and proxies the request to the appropriate GraphQL endpoint.
+When the AI app calls a tool the Worker looks up the session, refreshes the Harvia token if needed, and proxies the request to the appropriate GraphQL endpoint.
 
 ## Architecture
 
@@ -34,6 +30,7 @@ src/
   types.ts           — Shared TypeScript interfaces (Env, Session)
   utils.ts           — Utility functions (token generation, HTML escaping, JSON-RPC helpers)
   templates.ts       — Shared HTML: brand CSS, fonts, header component
+  icons.ts           — Brand icons (lobe-icons, MIT) for the setup guide
   session.ts         — KV session management (create, validate, refresh)
   auth.ts            — MyHarvia API authentication (login, token refresh)
   config.ts          — Harvia endpoint discovery (cached from api.harvia.io)
@@ -41,9 +38,10 @@ src/
   oauth.ts           — OAuth 2.1 + PKCE handlers (authorize, login, token, registration, discovery)
   mcp.ts             — MCP endpoint: token auth + JSON-RPC tool dispatch
   pages/
-    setup.ts         — Setup page: OAuth instructions and personal URL login form
-    success.ts       — Post-login page: URL display, setup instructions, URL management
-    revoke.ts        — Token revocation handlers
+    setup.ts         — Setup docs: /setup app grid and FAQ, /setup/<app> pages
+                       (public at harvialabs.com/docs via a Vercel rewrite)
+    setup-content.ts — Setup guide copy: per-app steps, troubleshooting, FAQ
+    revoke.ts        — /setup/revoke: sign in and revoke old personal URLs (legacy)
   tools/
     devices.ts       — Device control and management tools
     events.ts        — Event query tools
@@ -53,9 +51,9 @@ src/
 **Storage (Cloudflare KV):**
 | Key | Contents | TTL |
 |-----|----------|-----|
-| `session:{token}` | Harvia idToken, refreshToken, email, expiry | 30 days (OAuth) / 1 year (personal URL) |
-| `manage:{token}` | Short-lived web session for the setup UI | 1 hour |
-| `user:{email}` | List of active tokens for a user | — |
+| `session:{token}` | Harvia idToken, refreshToken, email, expiry | 30 days (OAuth); 1 year for legacy personal URLs |
+| `manage:{token}` | Email of a user signed in on the revoke page | 1 hour |
+| `user:{email}` | The user's legacy personal URL tokens | — |
 | `code:{code}` | OAuth authorization code + PKCE challenge | 5 minutes |
 
 ## Development

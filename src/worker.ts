@@ -8,8 +8,8 @@ import { corsHeaders, jsonResponse } from "./utils.js";
 import { STYLESHEET } from "./styles.js";
 import { handleOAuthMetadata, handleProtectedResourceMetadata, handleClientRegistration, handleAuthorize, handleLogin, handleToken } from "./oauth.js";
 import { handleMcp } from "./mcp.js";
-import { handleSetupPage, handleSetupSubmit } from "./pages/setup.js";
-import { handleRevoke, handleRevokeAll } from "./pages/revoke.js";
+import { handleSetupPage, handleSetupSubmit, handleSetupDoc } from "./pages/setup.js";
+import { handleRevoke, handleRevokeAll, handleRevokePage, handleRevokeSignIn } from "./pages/revoke.js";
 
 /** Cloudflare Worker default export — the sole HTTP router for this service. */
 export default {
@@ -18,6 +18,20 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+
+    // Revoking old personal URLs (no longer issued, existing ones still work).
+    if (pathname === "/setup/revoke") {
+      if (request.method === "GET") return handleRevokePage(request, env);
+      if (request.method === "POST") return handleRevokeSignIn(request, env);
+      return new Response("Method Not Allowed", { status: 405 });
+    }
+
+    // Setup guide pages: /setup/<app>.
+    if (pathname.startsWith("/setup/")) {
+      return request.method === "GET"
+        ? handleSetupDoc(request, pathname.slice("/setup/".length))
+        : new Response("Method Not Allowed", { status: 405 });
     }
 
     switch (pathname) {
@@ -37,8 +51,8 @@ export default {
         return handleOAuthMetadata(request);
 
       case "/setup":
-        if (request.method === "GET") return handleSetupPage(request, env);
-        if (request.method === "POST") return handleSetupSubmit(request, env);
+        if (request.method === "GET") return handleSetupPage(request);
+        if (request.method === "POST") return handleSetupSubmit(request);
         return new Response("Method Not Allowed", { status: 405 });
 
       case "/revoke":
