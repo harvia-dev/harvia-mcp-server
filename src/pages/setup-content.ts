@@ -249,7 +249,8 @@ export interface FaqItem {
 
 export const PROMPTS = ["List my saunas", "Is my sauna warm?", "Show yesterday's sauna sessions", "Start my sauna"];
 
-/** Shown as an accordion on the overview page, in this order. */
+/** Shown as an accordion on the overview page, in this order. Keep it to the
+ *  seven questions new users need most; app-specific fixes live on each app page. */
 export const FAQ: FaqItem[] = [
   {
     id: "what-is-it",
@@ -262,7 +263,7 @@ export const FAQ: FaqItem[] = [
     a: `<p>The AI can use your saunas the same way the MyHarvia app does:</p>
       <ul>
         <li>${b("Read")} your saunas, their current state and temperature, measurements, past sauna sessions and events.</li>
-        <li>${b("Control")} the sauna: start or stop it, and switch lights, fan and other features.</li>
+        <li>${b("Control")} the sauna: start or stop it, and switch lights, fan and other features. Most AI apps ask you to confirm before a command is sent.</li>
       </ul>
       <p>Try one of these. Tap to copy:</p>
       <div class="prompts">{{prompts}}</div>`,
@@ -271,11 +272,6 @@ export const FAQ: FaqItem[] = [
     id: "free",
     q: "Is it free?",
     a: `<p>Yes. The Harvia MCP server costs nothing; you only need a MyHarvia account. Some AI apps limit custom connectors on their free plans. Check the notes on your app's page.</p>`,
-  },
-  {
-    id: "which-apps",
-    q: "Which apps work with Harvia?",
-    a: `<p>Every app listed above. Any other app that supports remote MCP servers over Streamable HTTP with OAuth sign-in should work too. See ${LINK("other", "Other apps")}.</p>`,
   },
   {
     id: "account",
@@ -288,45 +284,16 @@ export const FAQ: FaqItem[] = [
     a: `<p>Yes. Do the one-time setup in a web browser (ChatGPT and Gemini need a computer for it). After that, Harvia works in the Claude, ChatGPT and Gemini mobile apps with the same account.</p>`,
   },
   {
-    id: "confirm",
-    q: "Will the AI start my sauna without asking?",
-    a: `<p>Most AI apps ask you to confirm before a command is sent, and some let you choose to always allow it. Commands go through the same MyHarvia cloud as the MyHarvia app.</p>`,
-  },
-  {
     id: "password",
     q: "Does the AI app see my password or my data?",
     a: `<p>It never sees your password. You sign in on Harvia's own sign-in page, and the AI app only receives an access token.</p>
       <p>The app can reach only the saunas on the account you signed in with. It receives the device data its requests return and handles it under its own privacy terms. See the <a href="https://www.harvia.com/en/privacy-notice/" target="_blank" rel="noopener">Harvia privacy notice</a>.</p>`,
   },
   {
-    id: "not-used",
-    q: "The AI doesn't use Harvia. What should I do?",
-    a: `<p>Start a new chat. If that doesn't help, restart the app.</p>
-      <ul>
-        <li>${b("Claude:")} click ${b("+")} below the message box, open ${b("Connectors")} and switch ${b("Harvia")} on.</li>
-        <li>${b("ChatGPT and Gemini:")} type ${b("@")} and choose ${b("Harvia")} before your question.</li>
-      </ul>`,
-  },
-  {
-    id: "sign-in-again",
-    q: `It says "unauthorized" or asks me to sign in again.`,
-    a: `<p>Your sign-in has expired. Connect again and sign in with your MyHarvia account. In a terminal app, run ${c("/mcp")} and choose ${b("Authenticate")}. Your app's page has the exact steps under Troubleshooting.</p>`,
-  },
-  {
-    id: "no-sauna",
-    q: "It doesn't find my sauna.",
-    a: `<p>Make sure the sauna is added to the MyHarvia account you signed in with. Check it in the MyHarvia app.</p>`,
-  },
-  {
     id: "disconnect",
     q: "How do I disconnect?",
     a: `<p>Remove Harvia in the AI app. Each app's page shows how, under Disconnect.</p>
       <p>Personal URLs: sign in on the ${LINK("personal-url", "Personal URL")} page. The next page lists your URLs, each with a ${b("Revoke")} button.</p>`,
-  },
-  {
-    id: "no-sign-in",
-    q: "My app can't open a sign-in page.",
-    a: `<p>Use a ${LINK("personal-url", "personal URL")} instead. It has your access built in, so the app doesn't need to sign in.</p>`,
   },
 ];
 
@@ -336,7 +303,7 @@ export const FAQ: FaqItem[] = [
  */
 export const MOVED_TO_FAQ: Record<string, string> = {
   features: "what-can-it-do",
-  troubleshooting: "not-used",
+  troubleshooting: "",
   disconnect: "disconnect",
   privacy: "password",
 };

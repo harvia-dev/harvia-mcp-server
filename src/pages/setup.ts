@@ -431,7 +431,7 @@ export async function handleSetupPage(request: Request, env: Env): Promise<Respo
 /** GET /setup/<slug>: one app's setup guide, or the personal URL page. */
 export function handleSetupDoc(request: Request, slug: string): Response {
   const base = getPublicBase(request);
-  if (MOVED_TO_FAQ[slug]) return Response.redirect(faqUrl(base, MOVED_TO_FAQ[slug]), 302);
+  if (Object.prototype.hasOwnProperty.call(MOVED_TO_FAQ, slug)) return Response.redirect(faqUrl(base, MOVED_TO_FAQ[slug]), 302);
   const page = PAGES.find(p => p.item.id === slug);
   if (!page) return Response.redirect(pageUrl(base, ""), 302);
   if (page.kind === "client") return renderClient(base, page.item);
