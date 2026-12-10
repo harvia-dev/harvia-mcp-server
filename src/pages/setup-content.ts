@@ -167,7 +167,7 @@ export const CLIENTS: Client[] = [
     intro: `Add Harvia to ChatGPT on the web and sign in with MyHarvia. It then works in the mobile apps too.`,
     steps: [
       { html: `In your browser, open ${ext("https://chatgpt.com/plugins", "chatgpt.com/plugins")} and sign in to ChatGPT.` },
-      { html: `Click the ${b("+")} button at the top right, then ${b("Add custom MCP server")}.` },
+      { html: `Click ${b("Add")} at the top right, then ${b("Add custom MCP server")}.` },
       { html: `In the ${b("Name")} field, type ${b("Harvia MCP")}.` },
       { html: `Under ${b("Connection")}, keep ${b("Server URL")} selected and paste this URL into the URL field:`, code: SERVER_URL },
       { html: `Leave ${b("Authentication")} on ${b("OAuth")} and don't change the OAuth advanced settings.` },
