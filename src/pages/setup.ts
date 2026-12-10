@@ -2,7 +2,7 @@ import { Env } from "../types.js";
 import { escapeHtml, getPublicBase } from "../utils.js";
 import { BRAND_FONTS, stylesLink, THEME_COLOR, setupHeader, siteFooter } from "../templates.js";
 import { BRAND_ICONS } from "../icons.js";
-import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, Client } from "./setup-content.js";
+import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, FIRST_USE, COMMON_TROUBLE, Client, Step, b } from "./setup-content.js";
 
 // The setup docs: an app grid and FAQ at /setup and one page per AI app at
 // /setup/<app>. Content is in setup-content.ts.
@@ -17,9 +17,16 @@ function pageUrl(base: string, slug: string): string {
   return slug ? `${base}/setup/${slug}` : `${base}/setup`;
 }
 
-/** Expands the {{code:…}} placeholders used in the content. */
-function expand(html: string): string {
-  return html.replace(/\{\{code:([^}]*)\}\}/g, (_, code) => codeBlock(decodeURIComponent(code)));
+/** Expands the {{code:…}} and {{link:…}} placeholders used in the content. */
+function expand(html: string, base: string): string {
+  return html
+    .replace(/\{\{code:([^}]*)\}\}/g, (_, code) => codeBlock(decodeURIComponent(code)))
+    .replace(/\{\{link:([a-z-]+):([^}]*)\}\}/g, (_, slug, label) =>
+      `<a href="${pageUrl(base, slug)}">${escapeHtml(decodeURIComponent(label))}</a>`);
+}
+
+function pageLink(base: string, slug: string, label: string): string {
+  return `<a href="${pageUrl(base, slug)}">${escapeHtml(label)}</a>`;
 }
 
 function icon(id: string): string {
@@ -57,6 +64,12 @@ body{
 /* Nine apps: a 3 x 3 grid at every width. Cards match Mobbin's picker,
    about 156 x 100 px. */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;margin-top:2.25rem;}
+.ov-hint{font-size:.9rem;color:var(--text-muted);margin-top:1rem;}
+.ov-hint a,.faq .safety a{color:var(--text);text-decoration:underline;text-underline-offset:2px;}
+.ov-hint a:hover{color:var(--harvia-red);}
+.grid-label{font-family:var(--font-display);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin:2.25rem 0 .85rem;}
+.grid-label span{color:var(--harvia-red);}
+.grid-label+.grid{margin-top:0;}
 .card-app{
   position:relative;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;
@@ -168,6 +181,9 @@ main.docs{align-items:stretch;}
 
 /* ---- copyable prompts */
 .prompts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;}
+.faq .a p.safety{margin-top:.85rem;padding:.7rem .9rem;border-left:3px solid var(--harvia-orange);background:rgba(255,255,255,.04);border-radius:4px;color:var(--text);font-size:.88rem;}
+.doc h3.path{font-family:var(--font-display);font-weight:700;font-size:1rem;margin:1.75rem 0 .9rem;}
+.doc p.check{font-size:.88rem;margin-top:1rem;padding:.6rem .85rem;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;}
 .prompt{
   font-family:var(--font-body);font-size:.875rem;color:var(--text);
   background:var(--bg-1);border:1px solid var(--line-strong);border-radius:8px;
@@ -188,7 +204,7 @@ main.docs{align-items:stretch;}
 @media (max-width:560px){
   .doc-icon{width:50px;height:50px;border-radius:11px;}
   .doc-icon svg{width:25px;height:25px;}
-  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:2rem;}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;}
   .card-app{min-height:92px;padding:.8rem .35rem;}
   .card-app .name{font-size:.8rem;}
   .faq{margin-top:3.5rem;}
@@ -275,7 +291,7 @@ ${SETUP_SCRIPT}
 // --------------------------------------------------------------- overview
 
 function renderOverview(base: string): Response {
-  const cards = CLIENTS.map(cl => `<a class="card-app" href="${pageUrl(base, cl.id)}">
+  const cards = (group: Client["group"]) => CLIENTS.filter(cl => cl.group === group).map(cl => `<a class="card-app" href="${pageUrl(base, cl.id)}">
       ${icon(cl.id)}
       <span class="name">${escapeHtml(cl.name)}</span>
     </a>`).join("");
@@ -293,10 +309,16 @@ function renderOverview(base: string): Response {
     <p class="eyebrow">Harvia MCP server</p>
     <h1>Set up in about a&nbsp;minute.</h1>
     <p class="subtitle">Connect Harvia to your AI assistant, then check and control your sauna by chatting. Pick your app. All you need is your MyHarvia account.</p>
-    <nav class="grid" aria-label="AI apps">${cards}</nav>
+    <p class="ov-hint">Not using an AI app yet? Start with ${pageLink(base, "claude", "Claude")} or ${pageLink(base, "chatgpt", "ChatGPT")}.</p>
+    <nav aria-label="AI apps">
+      <h2 class="grid-label">Chat apps <span>(easiest)</span></h2>
+      <div class="grid">${cards("chat")}</div>
+      <h2 class="grid-label">Developer tools</h2>
+      <div class="grid">${cards("dev")}</div>
+    </nav>
     <section class="faq" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Frequently asked questions</h2>
-      ${expand(faq)}
+      ${expand(faq, base)}
     </section>
   </div>`);
 }
@@ -342,22 +364,26 @@ function renderClient(base: string, cl: Client): Response {
   const notes = cl.notes?.length
     ? `<div class="callout"><p class="cl-label">Before you start</p><ul>${cl.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>`
     : "";
-  const steps = cl.steps.length
-    ? `<h2 id="setup">Setup</h2><ol class="steps-doc">${cl.steps.map((s, i) =>
-        `<li><span class="step-num">${i + 1}</span><div class="s-body"><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}${s.result ? `<p class="s-result">You&rsquo;ll see <code class="ic">${escapeHtml(s.result)}</code></p>` : ""}</div></li>`).join("")}</ol>`
+  const stepList = (list: Step[]) => `<ol class="steps-doc">${list.map((s, i) =>
+        `<li><span class="step-num">${i + 1}</span><div class="s-body"><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}${s.result ? `<p class="s-result">You&rsquo;ll see <code class="ic">${escapeHtml(s.result)}</code></p>` : ""}</div></li>`).join("")}</ol>`;
+  const steps = cl.steps.length ? `<h2 id="setup">Setup</h2>${stepList(cl.steps)}` : "";
+  const signIn = cl.signIn
+    ? `<h2 id="sign-in">Sign in</h2>
+       <p>${cl.signIn.intro}</p>
+       ${cl.signIn.paths.map(p => `<h3 class="path">${escapeHtml(p.title)}</h3>${stepList(p.steps)}${p.check ? `<p class="check">${b("Check:")} ${p.check}</p>` : ""}`).join("")}
+       ${cl.signIn.after ? `<p class="tip">${cl.signIn.after}</p>` : ""}`
     : "";
   const usage = cl.usage
     ? `<h2 id="usage">Usage</h2>
        <p>${cl.usage}</p>
        <div class="cb prompt-cb"><code>${escapeHtml(EXAMPLE_PROMPT)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(EXAMPLE_PROMPT)}" aria-label="Copy">Copy</button></div>
-       ${cl.usageNote ? `<p class="tip">${cl.usageNote}</p>` : ""}
+       <p class="tip">${FIRST_USE}</p>
+       ${cl.check ? `<p class="tip">${b("Check that it's connected:")} ${cl.check}</p>` : ""}
        <p class="tip">More ideas: <a href="${faqUrl(base, "what-can-it-do")}">What can I ask the AI to do?</a></p>`
     : "";
-  const trouble = cl.troubleshooting?.length
-    ? `<h2 id="troubleshooting">Troubleshooting</h2>
-       ${cl.troubleshooting.map(t => `<h3>${t.q}</h3><div class="p">${t.a}</div>`).join("")}
-       <p class="tip">Still stuck? See the <a href="${faqUrl(base)}">FAQ</a>.</p>`
-    : "";
+  const trouble = `<h2 id="troubleshooting">Troubleshooting</h2>
+       ${[...(cl.troubleshooting ?? []), ...COMMON_TROUBLE].map(t => `<h3>${t.q}</h3><div class="p">${t.a}</div>`).join("")}
+       <p class="tip">Still stuck? See the <a href="${faqUrl(base)}">FAQ</a>.</p>`;
   const disconnect = cl.disconnect ? `<h2 id="disconnect">Disconnect</h2><div class="p">${cl.disconnect}</div>` : "";
 
   const content = `
@@ -368,11 +394,12 @@ function renderClient(base: string, cl: Client): Response {
     <p class="intro">${cl.intro}</p>
     ${notes}
     ${steps}
+    ${signIn}
     ${usage}
     ${trouble}
     ${disconnect}`;
   return docShell(base, cl.id, `Connect ${cl.name}`,
-    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content));
+    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, base));
 }
 
 // --------------------------------------------------------------- handlers
