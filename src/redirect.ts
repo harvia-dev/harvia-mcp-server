@@ -54,10 +54,15 @@ export function checkRedirectUri(raw: string | null | undefined): RedirectCheck 
   return { ok: true, url, kind: "app" };
 }
 
-/** Loopback redirects may change port between registration and use (RFC 8252 §7.3). */
+/**
+ * HTTP loopback redirects may change port between registration and use
+ * (RFC 8252 §7.3). The exception is for http only: a private-use scheme that
+ * happens to name localhost, such as myapp://localhost:4000, must match exactly.
+ */
 function sameRedirect(a: URL, b: URL): boolean {
-  if (LOOPBACK_HOSTS.has(a.hostname) && LOOPBACK_HOSTS.has(b.hostname)) {
-    return a.protocol === b.protocol && a.hostname === b.hostname && a.pathname === b.pathname && a.search === b.search;
+  if (a.protocol === "http:" && b.protocol === "http:"
+      && LOOPBACK_HOSTS.has(a.hostname) && LOOPBACK_HOSTS.has(b.hostname)) {
+    return a.hostname === b.hostname && a.pathname === b.pathname && a.search === b.search;
   }
   return a.href === b.href;
 }
