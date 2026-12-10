@@ -119,14 +119,13 @@ main.docs{align-items:stretch;}
 .doc{max-width:700px;min-width:0;}
 .back{display:none;align-items:center;gap:.4rem;font-size:.85rem;color:var(--text-muted) !important;text-decoration:none !important;margin-bottom:1.5rem;}
 .back:hover{color:var(--text) !important;}
-.doc-title{display:flex;align-items:center;gap:.85rem;margin-bottom:1.5rem;}
-.doc-icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0;background:var(--harvia-red);color:var(--natural-white);border-radius:12px;box-shadow:0 10px 30px -10px rgba(237,28,36,.7);}
-.doc-icon svg{width:22px;height:22px;}
-.doc-app{font-family:var(--font-display);font-weight:700;font-size:1rem;color:var(--text) !important;line-height:1.2;}
-.doc-where{font-size:.8rem;color:var(--text-dim);margin-top:.15rem;}
+.doc-title{display:flex;align-items:center;gap:1.1rem;margin-bottom:1.1rem;}
+.doc-icon{display:flex;align-items:center;justify-content:center;width:60px;height:60px;flex-shrink:0;background:var(--harvia-red);color:var(--natural-white);border-radius:12px;box-shadow:0 10px 30px -10px rgba(237,28,36,.7);}
+.doc-icon svg{width:30px;height:30px;}
+.doc-where{font-family:var(--font-display);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-top:.45rem;}
 /* Big, short, promise-style headline. */
 .doc h1,.ov h1{font-weight:700;letter-spacing:-.035em;line-height:1.04;text-wrap:balance;}
-.doc h1{font-size:clamp(2rem,5vw,3rem);margin-bottom:1rem;}
+.doc h1{font-size:clamp(2rem,5vw,3rem);}
 .doc .intro{font-size:1rem;color:var(--text-muted);line-height:1.65;}
 .doc h2{position:relative;font-size:1.2rem;letter-spacing:-.01em;margin:2.75rem 0 1rem;padding-top:1.75rem;border-top:1px solid var(--line);scroll-margin-top:calc(var(--header-h) + 16px);}
 .doc h2::before{content:'';position:absolute;top:-1px;left:0;width:32px;height:2px;background:var(--harvia-red);}
@@ -187,6 +186,8 @@ main.docs{align-items:stretch;}
   .back{display:inline-flex;}
 }
 @media (max-width:560px){
+  .doc-icon{width:50px;height:50px;border-radius:11px;}
+  .doc-icon svg{width:25px;height:25px;}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:2rem;}
   .card-app{min-height:92px;padding:.8rem .35rem;}
   .card-app .name{font-size:.8rem;}
@@ -362,9 +363,8 @@ function renderClient(base: string, cl: Client): Response {
   const content = `
     <div class="doc-title">
       <span class="doc-icon">${icon(cl.id)}</span>
-      <div><p class="doc-app">${escapeHtml(cl.name)}</p><p class="doc-where">${escapeHtml(cl.where)}</p></div>
+      <div><h1>${escapeHtml(cl.name)}</h1><p class="doc-where">${escapeHtml(cl.where)}</p></div>
     </div>
-    <h1>${escapeHtml(cl.headline)}</h1>
     <p class="intro">${cl.intro}</p>
     ${notes}
     ${steps}

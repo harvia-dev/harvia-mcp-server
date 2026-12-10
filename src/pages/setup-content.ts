@@ -27,9 +27,7 @@ export interface Client {
   /** URL slug: /setup/<id>. Also the key into BRAND_ICONS. */
   id: string;
   name: string;
-  /** The page's big promise-style heading. Keep it honest about effort. */
-  headline: string;
-  /** Where it runs, shown next to the app name. */
+  /** Where it runs, shown under the page heading. */
   where: string;
   intro: string;
   /** Plan limits and other things to know before starting. */
@@ -66,9 +64,8 @@ export const CLIENTS: Client[] = [
   {
     id: "antigravity",
     name: "Antigravity",
-    headline: "Connect Antigravity in under a minute.",
     where: "App, CLI & IDE",
-    intro: `One command and one sign-in. The Antigravity app, CLI and IDE share them, so you set it up once.`,
+    intro: `Add Harvia to Antigravity and sign in with MyHarvia. The app, CLI and IDE share this setup.`,
     notes: [`You need the Antigravity CLI (${c("agy")}) installed.`],
     steps: [
       OPEN_TERMINAL,
@@ -86,9 +83,8 @@ export const CLIENTS: Client[] = [
   {
     id: "chatgpt",
     name: "ChatGPT",
-    headline: "Connect ChatGPT in a few clicks.",
     where: "Web & mobile",
-    intro: `Add Harvia on chatgpt.com once, then use it in the ChatGPT mobile apps too.`,
+    intro: `Add Harvia to ChatGPT on the web and sign in with MyHarvia. It then works in the mobile apps too.`,
     notes: [
       `Do this in a web browser on a computer. The mobile app can't add MCP servers.`,
       `Your ChatGPT plan must allow custom MCP servers. In a ${b("Business")} workspace, only admins and owners can add them.`,
@@ -114,9 +110,8 @@ export const CLIENTS: Client[] = [
   {
     id: "claude",
     name: "Claude",
-    headline: "Connect Claude in under a minute.",
     where: "Web, desktop & mobile",
-    intro: `Add Harvia as a connector on claude.ai once. It then works in the Claude desktop and mobile apps too.`,
+    intro: `Add Harvia as a connector on claude.ai and sign in with MyHarvia. It then works in the desktop and mobile apps too.`,
     notes: [
       `${b("Free plan:")} one custom connector at a time.`,
       `${b("Team or Enterprise:")} an owner adds Harvia in ${b("Organization settings → Connectors")}. You then only do the last step.`,
@@ -139,9 +134,8 @@ export const CLIENTS: Client[] = [
   {
     id: "claude-code",
     name: "Claude Code",
-    headline: "Connect Claude Code in under a minute.",
     where: "CLI",
-    intro: `One command, then sign in. Harvia is then available in every project.`,
+    intro: `Add Harvia to Claude Code for all your projects and sign in with MyHarvia.`,
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `claude mcp add --transport http --scope user harvia ${SERVER_URL}`, result: `Added HTTP MCP server harvia with URL: ${SERVER_URL} to user config` },
@@ -158,9 +152,8 @@ export const CLIENTS: Client[] = [
   {
     id: "codex",
     name: "Codex",
-    headline: "Connect Codex with one command.",
     where: "CLI",
-    intro: `Run one command and Codex opens the sign-in for you.`,
+    intro: `Add Harvia to Codex and sign in with MyHarvia.`,
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `codex mcp add harvia --url ${SERVER_URL}`, result: `Added global MCP server 'harvia'.` },
@@ -175,9 +168,8 @@ export const CLIENTS: Client[] = [
   {
     id: "gemini",
     name: "Gemini",
-    headline: "Connect Gemini in a few clicks.",
     where: "Web & mobile",
-    intro: `Add Harvia as a custom app on gemini.google.com once, then use it in the Gemini mobile app too.`,
+    intro: `Add Harvia to Gemini on the web and sign in with MyHarvia. It then works in the mobile app too.`,
     notes: [
       `Do this in a web browser on a computer.`,
       `Needs a ${b("personal Google account")}. Work and school accounts can't add custom apps. Google may also limit this by country and age.`,
@@ -199,9 +191,8 @@ export const CLIENTS: Client[] = [
   {
     id: "gemini-cli",
     name: "Gemini CLI",
-    headline: "Connect Gemini CLI in under a minute.",
     where: "CLI",
-    intro: `One command, then sign in. Harvia is then available in every folder.`,
+    intro: `Add Harvia to Gemini CLI for all your folders and sign in with MyHarvia.`,
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `gemini mcp add --scope user --transport http harvia ${SERVER_URL}`, result: `MCP server "harvia" added to user settings. (http)` },
@@ -219,9 +210,8 @@ export const CLIENTS: Client[] = [
   {
     id: "copilot-cli",
     name: "GitHub Copilot CLI",
-    headline: "Connect Copilot CLI in under a minute.",
     where: "CLI",
-    intro: `One command, then sign in.`,
+    intro: `Add Harvia to GitHub Copilot CLI and sign in with MyHarvia.`,
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `copilot mcp add --transport http harvia ${SERVER_URL}` },
@@ -238,7 +228,6 @@ export const CLIENTS: Client[] = [
   {
     id: "other",
     name: "Other apps",
-    headline: "Connect any MCP app in four steps.",
     where: "Any MCP client",
     intro: `Harvia works with any app that supports remote MCP servers over ${b("Streamable HTTP")} with ${b("OAuth")} sign-in.`,
     steps: [
