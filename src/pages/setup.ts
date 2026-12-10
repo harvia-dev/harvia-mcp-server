@@ -1,16 +1,25 @@
-import { Env } from "../types.js";
 import { escapeHtml, getPublicBase } from "../utils.js";
 import { BRAND_FONTS, stylesLink, THEME_COLOR, setupHeader, siteFooter } from "../templates.js";
 import { BRAND_ICONS } from "../icons.js";
-import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, FIRST_USE, COMMON_TROUBLE, Client, Step, b } from "./setup-content.js";
+import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, FIRST_USE, COMMON_TROUBLE, Client, Step } from "./setup-content.js";
 
-// The setup docs: an app grid and FAQ at /setup and one page per AI app at
-// /setup/<app>. Content is in setup-content.ts.
+// The setup docs: an app grid and FAQ at /setup, and one documentation-style
+// page per AI app at /setup/<app> (sidebar, page, "On this page"). Content is
+// in setup-content.ts.
 
 // --------------------------------------------------------------- helpers
 
-function codeBlock(code: string): string {
-  return `<div class="cb"><code>${escapeHtml(code)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(code)}" aria-label="Copy">Copy</button></div>`;
+const ICON_COPY = `<svg class="i-copy" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const ICON_CHECK = `<svg class="i-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+const ICON_INFO = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>`;
+const ICON_OK = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>`;
+
+function codeBlock(code: string, prose = false): string {
+  return `<div class="cb${prose ? " cb-prose" : ""}"><code>${escapeHtml(code)}</code><button type="button" class="copy-ic" data-copy="${escapeHtml(code)}" aria-label="Copy" title="Copy">${ICON_COPY}${ICON_CHECK}</button></div>`;
+}
+
+function callout(kind: "info" | "ok" | "warn", body: string, label = ""): string {
+  return `<div class="callout callout-${kind}">${kind === "ok" ? ICON_OK : ICON_INFO}<div>${label ? `<p class="cl-label">${label}</p>` : ""}${body}</div></div>`;
 }
 
 function pageUrl(base: string, slug: string): string {
@@ -25,53 +34,32 @@ function expand(html: string, base: string): string {
       `<a href="${pageUrl(base, slug)}">${escapeHtml(decodeURIComponent(label))}</a>`);
 }
 
-function pageLink(base: string, slug: string, label: string): string {
-  return `<a href="${pageUrl(base, slug)}">${escapeHtml(label)}</a>`;
-}
-
 function icon(id: string): string {
   return BRAND_ICONS[id] ?? BRAND_ICONS[id.replace(/-(app|cli|ide)$/, "")] ?? "";
 }
 
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 // ------------------------------------------------------------------ shell
 
 const SETUP_CSS = `
-/* Brand warmth: a red glow behind the top of every setup page, on top of
-   the shared per-viewport glow from styles.ts. */
-body{
+.ic{font-size:.85em;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:.08em .38em;color:var(--text);word-break:break-word;}
+
+/* ---- overview (landing) */
+body.landing{
   background-image:
     radial-gradient(70% 520px at 50% 0%,rgba(237,28,36,.30) 0%,rgba(237,28,36,.10) 45%,rgba(237,28,36,0) 75%),
     radial-gradient(75% 50% at 50% 34%,rgba(237,28,36,.18) 0%,rgba(237,28,36,.07) 44%,rgba(237,28,36,0) 76%);
   background-repeat:no-repeat,repeat-y;
   background-size:100% 900px,100% 100dvh;
 }
-.eyebrow{
-  display:inline-flex;align-items:center;gap:.5rem;
-  font-family:var(--font-display);font-weight:700;
-  font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;
-  color:var(--harvia-red);
-}
-.eyebrow::before{content:'';width:18px;height:2px;background:var(--harvia-red);}
-.ic{font-size:.85em;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:var(--radius);padding:.05em .35em;color:var(--text);word-break:break-word;}
-
-/* ---- overview */
-.ov{width:100%;max-width:820px;}
-/* Hero, grid and FAQ share one centred column. */
-.ov{text-align:center;}
-.ov .eyebrow{margin-bottom:1rem;}
-.ov h1{font-size:clamp(2.4rem,6vw,3.75rem);margin-bottom:1rem;}
+.ov{width:100%;max-width:820px;text-align:center;}
+.ov h1{font-size:clamp(2.4rem,6vw,3.75rem);font-weight:700;letter-spacing:-.035em;line-height:1.04;margin-bottom:1rem;}
 .ov .subtitle{max-width:52ch;font-size:1rem;margin:0 auto;}
-/* Nine apps: a 3 x 3 grid at every width. Cards match Mobbin's picker,
-   about 156 x 100 px. */
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;margin-top:2.25rem;}
-.ov-hint{font-size:.9rem;color:var(--text-muted);margin-top:1rem;}
-.ov-hint a,.faq .safety a{color:var(--text);text-decoration:underline;text-underline-offset:2px;}
-.ov-hint a:hover{color:var(--harvia-red);}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;}
 .grid-label{font-family:var(--font-display);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin:2.25rem 0 .85rem;}
 .grid-label span{color:var(--harvia-red);}
-.grid-label+.grid{margin-top:0;}
 .card-app{
-  position:relative;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;
   min-height:100px;padding:.9rem .5rem;
   background:linear-gradient(180deg,rgba(237,28,36,.09),rgba(237,28,36,.02)) var(--bg-1);
@@ -83,19 +71,15 @@ body{
 .card-app:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;}
 .card-app svg{width:20px;height:20px;}
 .card-app .name{font-family:var(--font-body);font-weight:500;font-size:.875rem;line-height:1.25;}
+
 /* ---- FAQ */
 .faq{margin-top:5rem;text-align:left;}
 .faq>h2{font-size:clamp(1.5rem,3.5vw,2.2rem);letter-spacing:-.02em;text-align:center;margin-bottom:2.25rem;}
 .faq details{background:var(--bg-1);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background-color .15s;scroll-margin-top:calc(var(--header-h) + 16px);}
 .faq details+details{margin-top:.75rem;}
-.faq details:hover,.faq details[open]{border-color:var(--line-strong);}
+.faq details:hover{border-color:var(--line-strong);}
 .faq details[open]{background:var(--bg-2);border-color:rgba(237,28,36,.55);box-shadow:inset 3px 0 0 var(--harvia-red);}
-.faq summary{
-  list-style:none;cursor:pointer;
-  display:flex;align-items:center;justify-content:space-between;gap:1rem;
-  padding:1.15rem 1.35rem;
-  font-weight:500;font-size:1rem;line-height:1.4;color:var(--text);
-}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.15rem 1.35rem;font-weight:500;font-size:1rem;line-height:1.4;color:var(--text);}
 .faq summary::-webkit-details-marker{display:none;}
 .faq summary:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;border-radius:12px;}
 .faq summary svg{width:18px;height:18px;flex-shrink:0;color:var(--text-muted);transition:transform .2s;}
@@ -107,103 +91,106 @@ body{
 .faq .a li+li{margin-top:.3rem;}
 .faq .a a{color:var(--text);text-decoration:underline;text-underline-offset:2px;}
 .faq .a a:hover{color:var(--harvia-red);}
-
-/* ---- docs layout */
-main.docs{align-items:stretch;}
-.docs-wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:3.5rem;width:100%;max-width:1100px;margin:0 auto;}
-.side{position:sticky;top:calc(var(--header-h) + 32px);align-self:start;max-height:calc(100vh - var(--header-h) - 48px);overflow-y:auto;padding-bottom:1rem;}
-.side-group+.side-group{margin-top:1.5rem;}
-.side-label{
-  font-family:var(--font-display);font-weight:700;
-  font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--text-dim);margin:0 0 .5rem .65rem;
-}
-.side a{
-  display:flex;align-items:center;gap:.6rem;
-  padding:.42rem .65rem;border-radius:6px;
-  font-size:.875rem;color:var(--text-muted);text-decoration:none;
-  transition:background-color .15s,color .15s;
-}
-.side a svg{width:15px;height:15px;flex-shrink:0;opacity:.8;}
-.side a:hover{background:rgba(255,255,255,.05);color:var(--text);}
-.side a[aria-current="page"]{background:rgba(237,28,36,.14);color:var(--text);font-weight:500;box-shadow:inset 2px 0 0 var(--harvia-red);}
-.side a[aria-current="page"] svg{opacity:1;color:var(--harvia-red);}
-
-.doc{max-width:700px;min-width:0;}
-.back{display:none;align-items:center;gap:.4rem;font-size:.85rem;color:var(--text-muted) !important;text-decoration:none !important;margin-bottom:1.5rem;}
-.back:hover{color:var(--text) !important;}
-.doc-title{display:flex;align-items:center;gap:1.1rem;margin-bottom:1.1rem;}
-.doc-icon{display:flex;align-items:center;justify-content:center;width:60px;height:60px;flex-shrink:0;background:var(--harvia-red);color:var(--natural-white);border-radius:12px;box-shadow:0 10px 30px -10px rgba(237,28,36,.7);}
-.doc-icon svg{width:30px;height:30px;}
-.doc-where{font-family:var(--font-display);font-weight:700;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-top:.45rem;}
-/* Big, short, promise-style headline. */
-.doc h1,.ov h1{font-weight:700;letter-spacing:-.035em;line-height:1.04;text-wrap:balance;}
-.doc h1{font-size:clamp(2rem,5vw,3rem);}
-.doc .intro{font-size:1rem;color:var(--text-muted);line-height:1.65;}
-.doc h2{position:relative;font-size:1.2rem;letter-spacing:-.01em;margin:2.75rem 0 1rem;padding-top:1.75rem;border-top:1px solid var(--line);scroll-margin-top:calc(var(--header-h) + 16px);}
-.doc h2::before{content:'';position:absolute;top:-1px;left:0;width:32px;height:2px;background:var(--harvia-red);}
-.doc h3{font-family:var(--font-body);font-weight:600;font-size:.95rem;margin:1.5rem 0 .4rem;}
-.doc p,.doc .p{font-size:.92rem;color:var(--text-muted);line-height:1.65;}
-.doc strong{color:var(--text);}
-.doc a{color:var(--text);text-decoration:underline;text-underline-offset:2px;}
-.doc a:hover{color:var(--harvia-red);}
-.callout{margin-top:1.5rem;background:rgba(237,28,36,.08);border:1px solid rgba(237,28,36,.3);border-left:3px solid var(--harvia-red);border-radius:var(--radius);padding:.9rem 1.1rem;}
-.callout .cl-label{font-family:var(--font-display);font-weight:700;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:.4rem;}
-.callout ul{list-style:none;}
-.callout li{font-size:.875rem;color:var(--text-muted);line-height:1.6;padding-left:1rem;position:relative;}
-.callout li+li{margin-top:.35rem;}
-.callout li::before{content:'';position:absolute;left:0;top:.65em;width:5px;height:5px;background:var(--text-dim);}
-
-.steps-doc{list-style:none;}
-.steps-doc>li{display:flex;gap:.9rem;align-items:flex-start;}
-.steps-doc>li+li{margin-top:1.25rem;}
-.steps-doc .step-num{width:26px;height:26px;font-size:.78rem;margin-top:0;}
-.s-body{flex:1;min-width:0;}
-.s-body>p{padding-top:.15rem;}
-.doc p.s-result{font-size:.85rem;margin-top:.55rem;}
-.doc kbd{font-family:var(--font-body);font-size:.8em;font-weight:500;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:.05em .4em;white-space:nowrap;}
-.doc p.tip{font-size:.85rem;color:var(--text-dim);margin-top:1rem;}
-
-.cb{display:flex;align-items:flex-start;gap:.5rem;background:#000;border:1px solid var(--line);border-radius:8px;padding:.6rem .6rem .6rem .95rem;margin:.6rem 0 0;}
-.cb code{flex:1;min-width:0;font-size:.82rem;line-height:1.55;color:var(--text);white-space:pre-wrap;word-break:break-all;padding-top:.15rem;}
-/* Copy is the main action on these pages, so it gets the brand red. */
-.cb .copy-btn{padding:.4rem .7rem;background:var(--harvia-red);border-color:var(--harvia-red);color:var(--natural-white);}
-.cb .copy-btn:hover{background:var(--deep-red);border-color:var(--deep-red);color:var(--natural-white);}
-.cb .copy-btn.ok{background:transparent;border-color:var(--harvia-red);color:var(--harvia-red);}
-.cb.prompt-cb code{font-family:var(--font-body);font-size:.92rem;}
-
-.pager{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:3.5rem;padding-top:1.75rem;border-top:1px solid var(--line);}
-.doc .pager a{display:flex;flex-direction:column;gap:.2rem;padding:.85rem 1rem;border:1px solid var(--line);border-radius:8px;text-decoration:none;}
-.doc .pager a:hover{border-color:var(--line-strong);color:inherit;}
-.pager .dir{font-size:.72rem;color:var(--text-dim);}
-.pager .nm{font-size:.9rem;color:var(--text);font-weight:500;}
-.doc .pager .next{text-align:right;align-items:flex-end;grid-column:2;}
-
-/* ---- copyable prompts */
-.prompts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;}
 .faq .a p.safety{margin-top:.85rem;padding:.7rem .9rem;border-left:3px solid var(--harvia-orange);background:rgba(255,255,255,.04);border-radius:4px;color:var(--text);font-size:.88rem;}
-.doc h3.path{font-family:var(--font-display);font-weight:700;font-size:1rem;margin:1.75rem 0 .9rem;}
-.doc p.check{font-size:.88rem;margin-top:1rem;padding:.6rem .85rem;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;}
-.prompt{
-  font-family:var(--font-body);font-size:.875rem;color:var(--text);
-  background:var(--bg-1);border:1px solid var(--line-strong);border-radius:8px;
-  padding:.55rem .85rem;cursor:pointer;transition:border-color .15s,background-color .15s;
-}
+.prompts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;}
+.prompt{font-family:var(--font-body);font-size:.875rem;color:var(--text);background:var(--bg-1);border:1px solid var(--line-strong);border-radius:8px;padding:.55rem .85rem;cursor:pointer;transition:border-color .15s,background-color .15s;}
 .prompt:hover{border-color:var(--text-muted);background:var(--bg-2);}
 .prompt.ok{border-color:var(--harvia-red);}
 .prompt:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;}
 
-@media (max-width:960px){
-  .docs-wrap{grid-template-columns:200px minmax(0,1fr);gap:2.5rem;}
+/* ---- docs layout: sidebar | page | on this page */
+:root{--link:#ff5a60;}
+main.docs{align-items:stretch;padding-top:calc(var(--header-h) + 40px);}
+.docs-wrap{display:grid;grid-template-columns:220px minmax(0,1fr) 190px;gap:3rem;width:100%;max-width:1240px;margin:0 auto;}
+.side,.toc{position:sticky;top:calc(var(--header-h) + 40px);align-self:start;max-height:calc(100vh - var(--header-h) - 56px);overflow-y:auto;}
+.side-group+.side-group{margin-top:1.4rem;}
+.side-label{font-family:var(--font-display);font-weight:700;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin:0 0 .4rem .65rem;}
+.side a{display:flex;align-items:center;gap:.6rem;padding:.38rem .65rem;border-radius:6px;font-size:.875rem;color:var(--text-muted);text-decoration:none;transition:background-color .15s,color .15s;}
+.side a svg{width:15px;height:15px;flex-shrink:0;opacity:.75;}
+.side a:hover{background:rgba(255,255,255,.05);color:var(--text);}
+.side a[aria-current="page"]{background:rgba(237,28,36,.13);color:var(--text);font-weight:600;box-shadow:inset 2px 0 0 var(--harvia-red);}
+.side a[aria-current="page"] svg{opacity:1;color:var(--harvia-red);}
+
+.doc{max-width:720px;width:100%;min-width:0;justify-self:center;}
+.doc h1{font-size:clamp(1.9rem,4vw,2.4rem);font-weight:700;letter-spacing:-.025em;line-height:1.15;}
+.doc-where{font-size:.85rem;color:var(--text-dim);margin-top:.45rem;}
+.doc p.intro{font-size:1.05rem;margin-top:1.1rem;}
+.doc p.see-also{font-size:.95rem;margin-top:.6rem;}
+.doc h2{font-size:1.45rem;letter-spacing:-.015em;line-height:1.3;margin:3rem 0 1rem;scroll-margin-top:calc(var(--header-h) + 28px);}
+.doc h3{font-family:var(--font-display);font-weight:600;font-size:1.1rem;line-height:1.35;margin:2rem 0 .75rem;scroll-margin-top:calc(var(--header-h) + 28px);}
+.doc h3.q{font-family:var(--font-body);font-size:1rem;margin:1.6rem 0 .35rem;}
+.doc p,.doc .p,.doc li{font-size:1rem;color:var(--text-muted);line-height:1.75;}
+.doc strong{color:var(--text);font-weight:600;}
+.doc a{color:var(--link);text-decoration:underline;text-decoration-color:rgba(255,90,96,.4);text-underline-offset:3px;}
+.doc a:hover{text-decoration-color:var(--link);}
+.doc kbd{font-family:var(--font-body);font-size:.8em;font-weight:500;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:.05em .4em;white-space:nowrap;}
+.doc p.tip{font-size:.95rem;color:var(--text-dim);margin-top:.9rem;}
+
+ol.doc-steps{list-style:decimal;padding-left:1.4rem;margin:1rem 0 0;}
+ol.doc-steps>li{padding-left:.4rem;}
+ol.doc-steps>li+li{margin-top:1rem;}
+ol.doc-steps>li::marker{color:var(--text-dim);font-weight:600;}
+.doc p.s-result{font-size:.9rem;color:var(--text-dim);margin-top:.5rem;}
+
+.callout{display:flex;gap:.75rem;align-items:flex-start;margin:1.25rem 0;padding:.9rem 1.1rem;background:rgba(255,255,255,.035);border:1px solid var(--line);border-left:3px solid var(--harvia-red);border-radius:8px;}
+.callout>svg{width:18px;height:18px;flex-shrink:0;margin-top:.2rem;color:var(--harvia-red);}
+.callout-ok{border-left-color:#3fb950;}
+.callout-ok>svg{color:#3fb950;}
+.callout-warn{border-left-color:var(--harvia-orange);}
+.callout-warn>svg{color:var(--harvia-orange);}
+.callout p,.callout li{font-size:.95rem;line-height:1.65;}
+.callout .cl-label{font-weight:600;color:var(--text);margin-bottom:.2rem;}
+.callout ul{list-style:disc;padding-left:1.1rem;}
+.callout li+li{margin-top:.3rem;}
+
+.cb{position:relative;background:#050203;border:1px solid var(--line);border-radius:10px;margin:.75rem 0 0;}
+.cb code{display:block;padding:.85rem 3.25rem .85rem 1rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;line-height:1.6;color:var(--text);white-space:pre-wrap;word-break:break-all;}
+.cb-prose code{font-family:var(--font-body);font-size:.95rem;}
+.copy-ic{position:absolute;top:.45rem;right:.45rem;width:32px;height:32px;display:grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--text-dim);cursor:pointer;transition:background-color .15s,color .15s,border-color .15s;}
+.copy-ic:hover{background:rgba(255,255,255,.08);border-color:var(--line);color:var(--text);}
+.copy-ic:focus-visible{outline:2px solid var(--harvia-red);outline-offset:1px;}
+.copy-ic svg{width:16px;height:16px;}
+.copy-ic .i-check{display:none;}
+.copy-ic.ok .i-copy{display:none;}
+.copy-ic.ok .i-check{display:block;color:#3fb950;}
+.copy-ic.ok::after{content:'Copied';position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);font-family:var(--font-body);font-size:.75rem;color:var(--text);background:var(--bg-2);border:1px solid var(--line-strong);border-radius:5px;padding:.15rem .45rem;white-space:nowrap;}
+
+.toc{font-size:.85rem;}
+.toc-label{font-weight:600;color:var(--text);font-size:.8rem;margin-bottom:.6rem;}
+.toc a{display:block;padding:.3rem 0 .3rem .8rem;border-left:1px solid var(--line);color:var(--text-dim);text-decoration:none;line-height:1.4;transition:color .15s,border-color .15s;}
+.toc a.l3{padding-left:1.6rem;}
+.toc a:hover{color:var(--text);}
+.toc a.active{color:var(--link);border-left-color:var(--harvia-red);}
+
+.mnav{display:none;margin-bottom:1.75rem;background:var(--bg-1);border:1px solid var(--line);border-radius:8px;}
+.mnav summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:.75rem 1rem;font-size:.9rem;font-weight:500;color:var(--text);}
+.mnav summary::-webkit-details-marker{display:none;}
+.mnav summary svg{width:16px;height:16px;transition:transform .2s;}
+.mnav[open] summary svg{transform:rotate(180deg);}
+.mnav .side{position:static;max-height:none;padding:.25rem .5rem .9rem;}
+/* The menu sits inside the article: keep the sidebar's own look. */
+.doc .side a{color:var(--text-muted);text-decoration:none;}
+.doc .side a[aria-current="page"]{color:var(--text);}
+.doc .side-label{font-size:.68rem;line-height:1.4;color:var(--text-dim);}
+
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:4rem;padding-top:1.75rem;border-top:1px solid var(--line);}
+.doc .pager a{display:flex;flex-direction:column;gap:.2rem;padding:.85rem 1rem;border:1px solid var(--line);border-radius:8px;text-decoration:none;}
+.doc .pager a:hover{border-color:var(--line-strong);}
+.pager .dir{font-size:.75rem;color:var(--text-dim);}
+.pager .nm{font-size:.92rem;color:var(--text);font-weight:500;}
+.doc .pager .next{text-align:right;align-items:flex-end;grid-column:2;}
+
+@media (max-width:1100px){
+  .docs-wrap{grid-template-columns:210px minmax(0,1fr);gap:2.5rem;}
+  .toc{display:none;}
 }
 @media (max-width:800px){
+  main.docs{padding-top:calc(var(--header-h) + 24px);}
   .docs-wrap{display:block;}
-  .side{display:none;}
-  .back{display:inline-flex;}
+  .docs-wrap>.side{display:none;}
+  .mnav{display:block;}
 }
 @media (max-width:560px){
-  .doc-icon{width:50px;height:50px;border-radius:11px;}
-  .doc-icon svg{width:25px;height:25px;}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;}
   .card-app{min-height:92px;padding:.8rem .35rem;}
   .card-app .name{font-size:.8rem;}
@@ -211,7 +198,7 @@ main.docs{align-items:stretch;}
   .faq>h2{margin-bottom:1.5rem;}
   .faq summary{padding:1rem 1.1rem;font-size:.95rem;}
   .faq .a{padding:0 1.1rem 1.1rem;}
-  .doc h2{margin-top:2.25rem;padding-top:1.5rem;}
+  .doc h2{font-size:1.3rem;margin-top:2.5rem;}
   .pager{grid-template-columns:1fr;}
   .doc .pager .next{grid-column:1;}
 }
@@ -227,18 +214,6 @@ const SETUP_SCRIPT = `<script>
     try { document.execCommand('copy'); } catch (e) {}
     document.body.removeChild(ta);
   }
-  function flash(btn) {
-    if (btn.classList.contains('prompt')) {
-      btn.classList.add('ok');
-      setTimeout(function () { btn.classList.remove('ok'); }, 1500);
-      return;
-    }
-    var orig = btn.getAttribute('data-label') || btn.textContent;
-    btn.setAttribute('data-label', orig);
-    btn.textContent = 'Copied';
-    btn.classList.add('ok');
-    setTimeout(function () { btn.textContent = orig; btn.classList.remove('ok'); }, 1500);
-  }
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-copy]');
     if (!btn) return;
@@ -248,7 +223,9 @@ const SETUP_SCRIPT = `<script>
     } else {
       fallbackCopy(text);
     }
-    flash(btn);
+    btn.classList.add('ok');
+    if (btn.classList.contains('copy-ic')) btn.setAttribute('aria-label', 'Copied');
+    setTimeout(function () { btn.classList.remove('ok'); btn.setAttribute('aria-label', 'Copy'); }, 1500);
   });
 
   // /setup#faq-<id> opens that answer.
@@ -260,10 +237,25 @@ const SETUP_SCRIPT = `<script>
   }
   openFromHash();
   window.addEventListener('hashchange', openFromHash);
+
+  // "On this page": highlight the section being read.
+  var toc = document.querySelector('.toc');
+  if (toc) {
+    var links = Array.prototype.slice.call(toc.querySelectorAll('a'));
+    var heads = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    var spy = function () {
+      var line = 200, cur = 0;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top <= line) cur = i; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = heads.length - 1;
+      links.forEach(function (a, i) { a.classList.toggle('active', i === cur); });
+    };
+    window.addEventListener('scroll', spy, { passive: true });
+    spy();
+  }
 })();
 </script>`;
 
-function shell(base: string, title: string, description: string, mainClass: string, body: string): Response {
+function shell(base: string, title: string, description: string, mainClass: string, body: string, bodyClass = ""): Response {
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -276,7 +268,7 @@ ${BRAND_FONTS}
 ${stylesLink(base)}
 <style>${SETUP_CSS}</style>
 </head>
-<body>
+<body${bodyClass ? ` class="${bodyClass}"` : ""}>
 ${setupHeader()}
 <main${mainClass ? ` class="${mainClass}"` : ""}>
 ${body}
@@ -290,11 +282,18 @@ ${SETUP_SCRIPT}
 
 // --------------------------------------------------------------- overview
 
+/** Antigravity has one docs page per form but one card on the landing page. */
+const isAntigravityForm = (id: string) => id.startsWith("antigravity-");
+
 function renderOverview(base: string): Response {
-  const cards = (group: Client["group"]) => CLIENTS.filter(cl => cl.group === group).map(cl => `<a class="card-app" href="${pageUrl(base, cl.id)}">
-      ${icon(cl.id)}
-      <span class="name">${escapeHtml(cl.name)}</span>
-    </a>`).join("");
+  const card = (href: string, id: string, name: string) => `<a class="card-app" href="${href}">
+      ${icon(id)}
+      <span class="name">${escapeHtml(name)}</span>
+    </a>`;
+  const cards = (group: Client["group"]) => CLIENTS
+    .filter(cl => cl.group === group && (!isAntigravityForm(cl.id) || cl.id === "antigravity-app"))
+    .map(cl => cl.id === "antigravity-app" ? card(pageUrl(base, cl.id), cl.id, "Antigravity") : card(pageUrl(base, cl.id), cl.id, cl.name))
+    .join("");
   const chevron = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   const prompts = PROMPTS.map(p => `<button type="button" class="prompt" data-copy="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join("");
   const faq = FAQ.map(f => `<details id="faq-${f.id}">
@@ -306,10 +305,8 @@ function renderOverview(base: string): Response {
     "Set up the Harvia MCP server in Claude, ChatGPT, Gemini and other AI apps, and sign in with your MyHarvia account.",
     "",
     `<div class="ov">
-    <p class="eyebrow">Harvia MCP server</p>
-    <h1>Set up in about a&nbsp;minute.</h1>
+    <h1>Fast Set Up</h1>
     <p class="subtitle">Connect Harvia to your AI assistant, then check and control your sauna by chatting. Pick your app. All you need is your MyHarvia account.</p>
-    <p class="ov-hint">Not using an AI app yet? Start with ${pageLink(base, "claude", "Claude")} or ${pageLink(base, "chatgpt", "ChatGPT")}.</p>
     <nav aria-label="AI apps">
       <h2 class="grid-label">Chat apps <span>(easiest)</span></h2>
       <div class="grid">${cards("chat")}</div>
@@ -320,22 +317,23 @@ function renderOverview(base: string): Response {
       <h2 id="faq-h">Frequently asked questions</h2>
       ${expand(faq, base)}
     </section>
-  </div>`);
+  </div>`, "landing");
 }
 
 // ------------------------------------------------------------------- docs
 
-
 const faqUrl = (base: string, id = "") => `${base}/setup#faq${id ? `-${id}` : ""}`;
 
-function sidebar(base: string, active: string): string {
+function sideNav(base: string, active: string): string {
   const link = (slug: string, label: string, ico = "") =>
     `<a href="${pageUrl(base, slug)}"${slug === active ? ` aria-current="page"` : ""}>${ico}<span>${escapeHtml(label)}</span></a>`;
-  return `<aside class="side" aria-label="Setup guide">
+  const group = (g: Client["group"]) => CLIENTS.filter(cl => cl.group === g).map(cl => link(cl.id, cl.name, icon(cl.id))).join("");
+  return `<nav class="side" aria-label="Setup guide">
     <div class="side-group">${link("", "Overview")}</div>
-    <div class="side-group"><p class="side-label">Apps</p>${CLIENTS.map(cl => link(cl.id, cl.name, icon(cl.id))).join("")}</div>
+    <div class="side-group"><p class="side-label">Chat apps</p>${group("chat")}</div>
+    <div class="side-group"><p class="side-label">Developer tools</p>${group("dev")}</div>
     <div class="side-group"><p class="side-label">Help</p><a href="${faqUrl(base)}"><span>FAQ</span></a></div>
-  </aside>`;
+  </nav>`;
 }
 
 function pager(base: string, slug: string): string {
@@ -348,58 +346,76 @@ function pager(base: string, slug: string): string {
   </nav>`;
 }
 
-function docShell(base: string, slug: string, title: string, description: string, content: string): Response {
+type TocEntry = { id: string; text: string; level: 2 | 3 };
+
+function docShell(base: string, slug: string, title: string, description: string, content: string, toc: TocEntry[]): Response {
+  const chevron = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   return shell(base, `${title} — Harvia MCP server setup`, description, "docs",
     `<div class="docs-wrap">
-    ${sidebar(base, slug)}
+    ${sideNav(base, slug)}
     <article class="doc">
-      <a class="back" href="${pageUrl(base, "")}">← All apps</a>
+      <details class="mnav"><summary>All apps and help${chevron}</summary>${sideNav(base, slug).replace('aria-label="Setup guide"', 'aria-label="Setup guide (menu)"')}</details>
       ${content}
       ${pager(base, slug)}
     </article>
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-label">On this page</p>
+      ${toc.map(t => `<a class="l${t.level}" href="#${t.id}">${escapeHtml(t.text)}</a>`).join("")}
+    </aside>
   </div>`);
 }
 
+/** "Using the CLI or IDE? See …" links between the Antigravity pages. */
+function seeAlso(base: string, cl: Client): string {
+  if (!isAntigravityForm(cl.id)) return "";
+  const others = CLIENTS.filter(o => isAntigravityForm(o.id) && o.id !== cl.id);
+  const forms = others.map(o => o.name.replace("Antigravity ", "")).join(" or ");
+  return `<p class="see-also">Using the ${forms}? See ${others.map(o => `<a href="${pageUrl(base, o.id)}">${escapeHtml(o.name)}</a>`).join(" or ")}.</p>`;
+}
+
 function renderClient(base: string, cl: Client): Response {
-  const notes = cl.notes?.length
-    ? `<div class="callout"><p class="cl-label">Before you start</p><ul>${cl.notes.map(n => `<li>${n}</li>`).join("")}</ul></div>`
+  const toc: TocEntry[] = [];
+  const h2 = (id: string, text: string) => { toc.push({ id, text, level: 2 }); return `<h2 id="${id}">${escapeHtml(text)}</h2>`; };
+  const h3 = (text: string) => { const id = slugify(text); toc.push({ id, text, level: 3 }); return `<h3 id="${id}">${escapeHtml(text)}</h3>`; };
+
+  const stepList = (list: Step[]) => `<ol class="doc-steps">${list.map(s =>
+    `<li><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}${s.result ? `<p class="s-result">You&rsquo;ll see <code class="ic">${escapeHtml(s.result)}</code></p>` : ""}</li>`).join("")}</ol>`;
+
+  const before = cl.notes?.length
+    ? callout("info", `<ul>${cl.notes.map(n => `<li>${n}</li>`).join("")}</ul>`, "Before you start")
     : "";
-  const stepList = (list: Step[]) => `<ol class="steps-doc">${list.map((s, i) =>
-        `<li><span class="step-num">${i + 1}</span><div class="s-body"><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}${s.result ? `<p class="s-result">You&rsquo;ll see <code class="ic">${escapeHtml(s.result)}</code></p>` : ""}</div></li>`).join("")}</ol>`;
-  const steps = cl.steps.length ? `<h2 id="setup">Setup</h2>${stepList(cl.steps)}` : "";
+  const setup = `${h2("setup", "Setup")}${before}${stepList(cl.steps)}`;
   const signIn = cl.signIn
-    ? `<h2 id="sign-in">Sign in</h2>
+    ? `${h2("sign-in", "Sign in")}
        <p>${cl.signIn.intro}</p>
-       ${cl.signIn.paths.map(p => `<h3 class="path">${escapeHtml(p.title)}</h3>${stepList(p.steps)}${p.check ? `<p class="check">${b("Check:")} ${p.check}</p>` : ""}`).join("")}
+       ${cl.signIn.paths.map(p => `${h3(p.title)}${stepList(p.steps)}${p.check ? callout("ok", `<p>${p.check}</p>`, "Check") : ""}`).join("")}
        ${cl.signIn.after ? `<p class="tip">${cl.signIn.after}</p>` : ""}`
     : "";
   const usage = cl.usage
-    ? `<h2 id="usage">Usage</h2>
+    ? `${h2("usage", "Usage")}
        <p>${cl.usage}</p>
-       <div class="cb prompt-cb"><code>${escapeHtml(EXAMPLE_PROMPT)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(EXAMPLE_PROMPT)}" aria-label="Copy">Copy</button></div>
-       <p class="tip">${FIRST_USE}</p>
-       ${cl.check ? `<p class="tip">${b("Check that it's connected:")} ${cl.check}</p>` : ""}
+       ${codeBlock(EXAMPLE_PROMPT, true)}
+       ${callout("info", `<p>${FIRST_USE}</p>`)}
+       ${cl.check ? callout("ok", `<p>${cl.check.charAt(0).toUpperCase() + cl.check.slice(1)}</p>`, "Check that it's connected") : ""}
        <p class="tip">More ideas: <a href="${faqUrl(base, "what-can-it-do")}">What can I ask the AI to do?</a></p>`
     : "";
-  const trouble = `<h2 id="troubleshooting">Troubleshooting</h2>
-       ${[...(cl.troubleshooting ?? []), ...COMMON_TROUBLE].map(t => `<h3>${t.q}</h3><div class="p">${t.a}</div>`).join("")}
+  const trouble = `${h2("troubleshooting", "Troubleshooting")}
+       ${[...(cl.troubleshooting ?? []), ...COMMON_TROUBLE].map(t => `<h3 class="q">${t.q}</h3><div class="p">${t.a}</div>`).join("")}
        <p class="tip">Still stuck? See the <a href="${faqUrl(base)}">FAQ</a>.</p>`;
-  const disconnect = cl.disconnect ? `<h2 id="disconnect">Disconnect</h2><div class="p">${cl.disconnect}</div>` : "";
+  const disconnect = cl.disconnect ? `${h2("disconnect", "Disconnect")}<div class="p">${cl.disconnect}</div>` : "";
 
   const content = `
-    <div class="doc-title">
-      <span class="doc-icon">${icon(cl.id)}</span>
-      <div><h1>${escapeHtml(cl.name)}</h1><p class="doc-where">${escapeHtml(cl.where)}</p></div>
-    </div>
+    <h1>${escapeHtml(cl.name)}</h1>
+    <p class="doc-where">${escapeHtml(cl.where)}</p>
     <p class="intro">${cl.intro}</p>
-    ${notes}
-    ${steps}
+    ${seeAlso(base, cl)}
+    ${setup}
     ${signIn}
     ${usage}
     ${trouble}
     ${disconnect}`;
   return docShell(base, cl.id, `Connect ${cl.name}`,
-    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, base));
+    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, base), toc);
 }
 
 // --------------------------------------------------------------- handlers
