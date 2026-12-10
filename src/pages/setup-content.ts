@@ -1,4 +1,4 @@
-// Copy for the setup docs: one entry per AI app, the FAQ and the personal URL page.
+// Copy for the setup docs: one entry per AI app and the FAQ.
 // Rendering lives in setup.ts; this file is only words and commands.
 
 import { escapeHtml } from "../utils.js";
@@ -48,7 +48,6 @@ const ext = (href: string, label: string) => `<a href="${href}" target="_blank" 
 /** Placeholder replaced with a copyable block when rendered. */
 export const CODE = (code: string) => `{{code:${encodeURIComponent(code)}}}`;
 /** Placeholder replaced with a link to another setup page when rendered. */
-export const LINK = (slug: string, label: string) => `{{link:${slug}:${encodeURIComponent(label)}}}`;
 
 export const EXAMPLE_PROMPT = "List my saunas";
 
@@ -231,9 +230,6 @@ export const CLIENTS: Client[] = [
       { html: `${SIGN_IN} when the browser opens.` },
     ],
     usage: `Start a new chat and ask:`,
-    troubleshooting: [
-      { q: `My app can't open a sign-in page`, a: `Use a ${LINK("personal-url", "personal URL")} instead.` },
-    ],
     disconnect: `Remove the Harvia server in your app's MCP settings.`,
   },
 ];
@@ -292,8 +288,7 @@ export const FAQ: FaqItem[] = [
   {
     id: "disconnect",
     q: "How do I disconnect?",
-    a: `<p>Remove Harvia in the AI app. Each app's page shows how, under Disconnect.</p>
-      <p>Personal URLs: sign in on the ${LINK("personal-url", "Personal URL")} page. The next page lists your URLs, each with a ${b("Revoke")} button.</p>`,
+    a: `<p>Remove Harvia in the AI app. Each app's page shows how, under Disconnect.</p>`,
   },
 ];
 
@@ -306,18 +301,4 @@ export const MOVED_TO_FAQ: Record<string, string> = {
   troubleshooting: "",
   disconnect: "disconnect",
   privacy: "password",
-};
-
-// ------------------------------------------------------------- personal URL
-
-export interface Topic {
-  id: string;
-  name: string;
-  intro: string;
-}
-
-export const PERSONAL_URL: Topic = {
-  id: "personal-url",
-  name: "Personal URL",
-  intro: `For apps that can't open a sign-in page. Sign in here to get a URL with your access built in, then paste it into your app as the server URL.`,
 };

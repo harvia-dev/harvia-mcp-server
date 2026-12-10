@@ -1,13 +1,12 @@
-// Shared stylesheet for the HTML surfaces (setup, success, OAuth login/callback).
+// Shared stylesheet for the HTML surfaces (setup, revoke, OAuth login/callback).
 // Presentation only — no page behaviour depends on anything in here.
 //
 // Follows the Harvia Labs style guide: dark warm palette, square corners,
 // Montserrat for structure, Noto Sans for reading and for every button.
 //
 // The legacy token names from the previous light theme are kept as aliases at
-// the bottom of :root. Inline styles in the page templates — and the timestamp
-// formatter in pages/success.ts, which writes `color:var(--text2)` from JS —
-// still reference them, so they must keep resolving.
+// the bottom of :root. Inline styles in the page templates may still
+// reference them, so they must keep resolving.
 
 export const STYLESHEET = `
 *{box-sizing:border-box;margin:0;padding:0}
@@ -157,45 +156,7 @@ main{
   width:100%;
   overflow:hidden;
 }
-.card-header{
-  background:rgba(255,255,255,.03);
-  border-bottom:1px solid var(--line);
-  padding:1rem 1.5rem;
-  display:flex;align-items:center;gap:.6rem;
-}
-.card-header h2{
-  font-size:.8rem;font-weight:700;
-  letter-spacing:.08em;text-transform:uppercase;
-}
 .card-body{padding:1.75rem 1.5rem;}
-
-/* ---------------------------------------------------- instruction panels */
-
-.instruction{
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  margin-bottom:.75rem;
-  overflow:hidden;
-}
-.instruction summary{
-  list-style:none;cursor:pointer;
-  padding:.85rem 1rem;
-  font-family:var(--font-display);font-weight:600;
-  font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;
-  color:var(--text);
-  background:rgba(255,255,255,.03);
-  display:flex;align-items:center;gap:.6rem;
-  transition:background-color .15s;
-}
-.instruction summary:hover{background:rgba(255,255,255,.06);}
-.instruction summary::-webkit-details-marker{display:none;}
-.instruction summary::before{
-  content:'▶';font-size:.55rem;color:var(--text-dim);
-  transition:transform .15s;flex-shrink:0;
-}
-.instruction[open]>summary::before{transform:rotate(90deg);}
-.instruction[open]>summary{background:rgba(255,255,255,.06);}
-.instruction-body{padding:1.1rem 1rem 1.15rem;border-top:1px solid var(--line);}
 
 /* ----------------------------------------------------------------- steps */
 
@@ -205,46 +166,16 @@ main{
   font-size:.85rem;color:var(--text-muted);line-height:1.55;
   padding:.3rem 0;
 }
-.step-row{display:flex;gap:.7rem;align-items:flex-start;margin-bottom:.7rem;}
-.step-row p{font-size:.85rem;color:var(--text-muted);line-height:1.55;}
-.step-row p strong{color:var(--text);}
-/* Links in instruction prose read as part of the sentence rather than as an
-   accent — the red is reserved for actions. Covers the step rows and the
-   closing notes below them. */
-.instruction-body a{color:var(--text);text-decoration:underline;text-underline-offset:2px;}
-.instruction-body a:hover{color:var(--harvia-red);}
 /* Square chips, not circles — the palette is square-cornered throughout. */
-.step-num,.step-dot{
+.step-num{
   flex-shrink:0;
   display:flex;align-items:center;justify-content:center;
   font-family:var(--font-display);font-weight:700;
   border-radius:var(--radius);
 }
 .step-num{width:20px;height:20px;background:var(--harvia-red);color:var(--natural-white);font-size:.68rem;margin-top:.15rem;}
-.step-dot{width:19px;height:19px;background:rgba(255,255,255,.05);border:1px solid var(--line-strong);color:var(--text-muted);font-size:.66rem;margin-top:2px;}
+/* ------------------------------------------------------------------ copy */
 
-/* ------------------------------------------------------------- code, url */
-
-.cmd-box{
-  background:#000;
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  padding:.7rem .95rem;
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-  font-size:.76rem;color:var(--text);
-  word-break:break-all;
-  margin:.5rem 0 .7rem;
-}
-.url-box{
-  background:#000;
-  border:1px solid var(--line-strong);
-  border-radius:var(--radius);
-  padding:.75rem 1rem;
-  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-  font-size:.78rem;color:var(--text);
-  word-break:break-all;
-  margin:.7rem 0 .85rem;
-}
 .copy-btn{
   flex-shrink:0;
   background:transparent;
@@ -265,16 +196,7 @@ main{
   font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
   color:var(--text-dim);
 }
-.hint,.more-soon{font-size:.78rem;color:var(--text-dim);line-height:1.6;}
-.note,.org-note,.notice-beta{
-  background:rgba(255,255,255,.04);
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  padding:.8rem 1rem;
-  font-size:.8rem;color:var(--text-muted);line-height:1.6;
-}
-.notice-beta ul{margin:.45rem 0 0 1.1rem;padding:0;}
-.notice-beta li{margin-bottom:.25rem;}
+.hint{font-size:.78rem;color:var(--text-dim);line-height:1.6;}
 .divider{display:flex;align-items:center;gap:1rem;width:100%;}
 /* Without a label the gap would show as a break in the middle of the rule. */
 .divider:empty{gap:0;}
@@ -334,21 +256,6 @@ input:focus{outline:2px solid var(--harvia-red);outline-offset:0;border-color:va
 }
 .forgot-info.open{display:block;}
 
-/* ------------------------------------------------------------------ tabs */
-
-.tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin-bottom:1rem;}
-.tab{
-  padding:.5rem .9rem;
-  font-family:var(--font-body);font-weight:500;font-size:.82rem;
-  color:var(--text-dim);cursor:pointer;
-  border-bottom:2px solid transparent;margin-bottom:-1px;
-  transition:color .15s,border-color .15s;
-}
-.tab:hover{color:var(--text);}
-.tab.active{color:var(--text);border-bottom-color:var(--harvia-red);}
-.tab-panel{display:none;}
-.tab-panel.active{display:block;}
-
 /* ----------------------------------------------------------------- table */
 
 table{width:100%;border-collapse:collapse;}
@@ -377,13 +284,6 @@ tr:last-child td{border-bottom:none;}
   transition:background-color .15s,color .15s,border-color .15s;
 }
 .revoke-btn:hover{background:var(--harvia-red);border-color:var(--harvia-red);color:var(--natural-white);}
-.table-footer{
-  display:flex;justify-content:space-between;align-items:center;gap:1rem;
-  padding:.9rem 1rem;
-  border-top:1px solid var(--line);
-  background:rgba(255,255,255,.03);
-}
-
 /* ---------------------------------------------------------------- footer */
 
 .site-footer{background:var(--bg-1);border-top:1px solid var(--line);}
@@ -407,7 +307,6 @@ tr:last-child td{border-bottom:none;}
   main{padding:calc(var(--header-h) + 32px) var(--gutter) 48px;}
   .header-title{font-size:.78rem;padding-left:.9rem;}
   .card-body{padding:1.4rem 1.15rem;}
-  .card-header{padding:.9rem 1.15rem;}
   .footer-row{flex-direction:column;align-items:flex-start;gap:1rem;}
   .footer-meta{font-size:.8rem;}
   th,td{padding:.65rem .8rem;}

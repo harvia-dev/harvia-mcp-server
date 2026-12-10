@@ -1,14 +1,11 @@
-import { Env, Session } from "../types.js";
+import { Env } from "../types.js";
 import { escapeHtml, getPublicBase } from "../utils.js";
 import { BRAND_FONTS, stylesLink, THEME_COLOR, setupHeader, siteFooter } from "../templates.js";
-import { createManageSession, createMcpSession } from "../session.js";
-import { loginWithCredentials } from "../auth.js";
-import { renderSetupSuccess } from "./success.js";
 import { BRAND_ICONS } from "../icons.js";
-import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, PERSONAL_URL, Client, Topic, b } from "./setup-content.js";
+import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, Client } from "./setup-content.js";
 
-// The setup docs: an app grid and FAQ at /setup, one page per AI app at
-// /setup/<app>, and the personal URL form at /setup/personal-url. Content is in setup-content.ts.
+// The setup docs: an app grid and FAQ at /setup and one page per AI app at
+// /setup/<app>. Content is in setup-content.ts.
 
 // --------------------------------------------------------------- helpers
 
@@ -20,12 +17,9 @@ function pageUrl(base: string, slug: string): string {
   return slug ? `${base}/setup/${slug}` : `${base}/setup`;
 }
 
-/** Expands the {{code:…}} and {{link:…}} placeholders used in the content. */
-function expand(html: string, base: string): string {
-  return html
-    .replace(/\{\{code:([^}]*)\}\}/g, (_, code) => codeBlock(decodeURIComponent(code)))
-    .replace(/\{\{link:([a-z-]+):([^}]*)\}\}/g, (_, slug, label) =>
-      `<a href="${pageUrl(base, slug)}">${escapeHtml(decodeURIComponent(label))}</a>`);
+/** Expands the {{code:…}} placeholders used in the content. */
+function expand(html: string): string {
+  return html.replace(/\{\{code:([^}]*)\}\}/g, (_, code) => codeBlock(decodeURIComponent(code)));
 }
 
 function icon(id: string): string {
@@ -184,12 +178,6 @@ main.docs{align-items:stretch;}
 .prompt.ok{border-color:var(--harvia-red);}
 .prompt:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;}
 
-/* ---- personal URL form */
-.alt-card{margin-top:1.75rem;background:var(--bg-1);border:1px solid var(--line);border-radius:8px;padding:1.4rem;}
-.doc .alt-card .warn{font-size:.85rem;margin-bottom:.25rem;}
-.su-submit{width:100%;margin-top:1.5rem;padding:.9rem;font-size:.9rem;}
-.su-hint{margin-top:1rem;}
-
 @media (max-width:960px){
   .docs-wrap{grid-template-columns:200px minmax(0,1fr);gap:2.5rem;}
 }
@@ -207,7 +195,6 @@ main.docs{align-items:stretch;}
   .faq summary{padding:1rem 1.1rem;font-size:.95rem;}
   .faq .a{padding:0 1.1rem 1.1rem;}
   .doc h2{margin-top:2.25rem;padding-top:1.5rem;}
-  .alt-card{padding:1.15rem 1rem;}
   .pager{grid-template-columns:1fr;}
   .doc .pager .next{grid-column:1;}
 }
@@ -308,19 +295,13 @@ function renderOverview(base: string): Response {
     <nav class="grid" aria-label="AI apps">${cards}</nav>
     <section class="faq" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Frequently asked questions</h2>
-      ${expand(faq, base)}
+      ${expand(faq)}
     </section>
   </div>`);
 }
 
 // ------------------------------------------------------------------- docs
 
-type Page = { kind: "client"; item: Client } | { kind: "topic"; item: Topic };
-
-const PAGES: Page[] = [
-  ...CLIENTS.map(item => ({ kind: "client" as const, item })),
-  { kind: "topic", item: PERSONAL_URL },
-];
 
 const faqUrl = (base: string, id = "") => `${base}/setup#faq${id ? `-${id}` : ""}`;
 
@@ -330,14 +311,14 @@ function sidebar(base: string, active: string): string {
   return `<aside class="side" aria-label="Setup guide">
     <div class="side-group">${link("", "Overview")}</div>
     <div class="side-group"><p class="side-label">Apps</p>${CLIENTS.map(cl => link(cl.id, cl.name, icon(cl.id))).join("")}</div>
-    <div class="side-group"><p class="side-label">Help</p><a href="${faqUrl(base)}"><span>FAQ</span></a>${link(PERSONAL_URL.id, PERSONAL_URL.name)}</div>
+    <div class="side-group"><p class="side-label">Help</p><a href="${faqUrl(base)}"><span>FAQ</span></a></div>
   </aside>`;
 }
 
 function pager(base: string, slug: string): string {
-  const i = PAGES.findIndex(p => p.item.id === slug);
-  const prev = PAGES[i - 1]?.item;
-  const next = PAGES[i + 1]?.item;
+  const i = CLIENTS.findIndex(cl => cl.id === slug);
+  const prev = CLIENTS[i - 1];
+  const next = CLIENTS[i + 1];
   return `<nav class="pager" aria-label="More pages">
     ${prev ? `<a class="prev" href="${pageUrl(base, prev.id)}"><span class="dir">← Previous</span><span class="nm">${escapeHtml(prev.name)}</span></a>` : ""}
     ${next ? `<a class="next" href="${pageUrl(base, next.id)}"><span class="dir">Next →</span><span class="nm">${escapeHtml(next.name)}</span></a>` : ""}
@@ -392,90 +373,30 @@ function renderClient(base: string, cl: Client): Response {
     ${trouble}
     ${disconnect}`;
   return docShell(base, cl.id, `Connect ${cl.name}`,
-    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, base));
-}
-
-function renderPersonalUrl(base: string, t: Topic, hasError: boolean): Response {
-  const body = `
-      <div class="alt-card">
-        <p class="warn">Keep it private: anyone with the URL can use your saunas. It stays valid for one year, and you can revoke it here at any time.</p>
-        <form method="POST" action="${escapeHtml(base + "/setup")}">
-          ${hasError ? `<div class="error-msg">Incorrect email or password. Please try again.</div>` : ""}
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••">
-          <button type="submit" class="btn btn-primary su-submit">Get my personal URL</button>
-        </form>
-        <p class="hint su-hint">Use your MyHarvia credentials &mdash; the same ones you use in the MyHarvia app.</p>
-        <button type="button" class="forgot-btn" onclick="document.getElementById('forgot-info').classList.toggle('open')">Forgot password?</button>
-        <div class="forgot-info" id="forgot-info">You can restore a forgotten password in the MyHarvia app or Harvia Web Portal.</div>
-      </div>
-      <h3>Revoking a personal URL</h3>
-      <p>Sign in above. The next page lists all your personal URLs, each with a ${b("Revoke")} button.</p>`;
-
-  const content = `<h1>${escapeHtml(t.name)}</h1><p class="intro" style="margin-top:1rem">${t.intro}</p>${body}`;
-  return docShell(base, t.id, t.name, t.intro.replace(/<[^>]+>/g, ""), expand(content, base));
+    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content));
 }
 
 // --------------------------------------------------------------- handlers
 
-export async function handleSetupPage(request: Request, env: Env): Promise<Response> {
-  const url = new URL(request.url);
-  const base = getPublicBase(request);
-  const ms = url.searchParams.get("s");
-
-  // If a valid manage session exists, skip re-auth
-  if (ms) {
-    const msData = await env.SESSIONS.get<{ email: string; idToken: string; refreshToken: string; expiresAt: number }>(`manage:${ms}`, "json");
-    if (msData) {
-      // If an existing token is provided (e.g. after revoke-previous), show it without generating a new one
-      const t = url.searchParams.get("t");
-      if (t) {
-        const existing = await env.SESSIONS.get<Session>(`session:${t}`, "json");
-        if (existing) {
-          return renderSetupSuccess(request, env, msData.email, t, ms);
-        }
-      }
-      // Otherwise generate a new token
-      const session: Session = { email: msData.email, idToken: msData.idToken, refreshToken: msData.refreshToken, expiresAt: msData.expiresAt };
-      const sessionToken = await createMcpSession(env, msData.email, session);
-      return renderSetupSuccess(request, env, msData.email, sessionToken, ms);
-    }
-  }
-
-  // The personal URL form used to live on this page; keep old error links working.
-  if (url.searchParams.has("error")) {
-    return Response.redirect(`${pageUrl(base, "personal-url")}?error=1`, 302);
-  }
-
-  return renderOverview(base);
+export function handleSetupPage(request: Request): Response {
+  return renderOverview(getPublicBase(request));
 }
 
-/** GET /setup/<slug>: one app's setup guide, or the personal URL page. */
+/** Personal URLs used to be issued here. Existing ones keep working until
+ *  they expire; new ones are no longer created. */
+export function handleSetupSubmit(request: Request): Response {
+  const base = getPublicBase(request);
+  return new Response(
+    `Personal URLs are no longer available. Connect your AI app with the Harvia sign-in instead: ${base}/setup\n`,
+    { status: 410, headers: { "Content-Type": "text/plain;charset=UTF-8" } });
+}
+
+/** GET /setup/<slug>: one app's setup guide. */
 export function handleSetupDoc(request: Request, slug: string): Response {
   const base = getPublicBase(request);
   if (Object.prototype.hasOwnProperty.call(MOVED_TO_FAQ, slug)) return Response.redirect(faqUrl(base, MOVED_TO_FAQ[slug]), 302);
-  const page = PAGES.find(p => p.item.id === slug);
-  if (!page) return Response.redirect(pageUrl(base, ""), 302);
-  if (page.kind === "client") return renderClient(base, page.item);
-  return renderPersonalUrl(base, page.item, new URL(request.url).searchParams.has("error"));
-}
-
-export async function handleSetupSubmit(request: Request, env: Env): Promise<Response> {
-  const base = getPublicBase(request);
-  const form = await request.formData();
-  const email = ((form.get("email") as string) ?? "").trim();
-  const password = (form.get("password") as string) ?? "";
-
-  let session: Session;
-  try {
-    session = await loginWithCredentials(email, password);
-  } catch {
-    return Response.redirect(`${pageUrl(base, "personal-url")}?error=1`, 302);
-  }
-
-  const sessionToken = await createMcpSession(env, email, session);
-  const ms = await createManageSession(env, email, session);
-  return renderSetupSuccess(request, env, email, sessionToken, ms);
+  // Old bookmarks of the personal URL page: only revoking is left.
+  if (slug === "personal-url") return Response.redirect(`${base}/setup/revoke`, 302);
+  const cl = CLIENTS.find(c => c.id === slug);
+  return cl ? renderClient(base, cl) : Response.redirect(pageUrl(base, ""), 302);
 }
