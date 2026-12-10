@@ -52,7 +52,7 @@ body{
 /* Hero, grid and FAQ share one centred column. */
 .ov{text-align:center;}
 .ov .eyebrow{margin-bottom:1rem;}
-.ov h1{margin-bottom:.85rem;}
+.ov h1{font-size:clamp(2.4rem,6vw,3.75rem);margin-bottom:1rem;}
 .ov .subtitle{max-width:52ch;font-size:1rem;margin:0 auto;}
 /* Nine apps: a 3 x 3 grid at every width. Cards match Mobbin's picker,
    about 156 x 100 px. */
@@ -119,11 +119,14 @@ main.docs{align-items:stretch;}
 .doc{max-width:700px;min-width:0;}
 .back{display:none;align-items:center;gap:.4rem;font-size:.85rem;color:var(--text-muted) !important;text-decoration:none !important;margin-bottom:1.5rem;}
 .back:hover{color:var(--text) !important;}
-.doc-title{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;}
-.doc-icon{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex-shrink:0;background:var(--harvia-red);color:var(--natural-white);border-radius:12px;box-shadow:0 10px 30px -10px rgba(237,28,36,.7);}
-.doc-icon svg{width:26px;height:26px;}
-.doc h1{font-size:clamp(1.6rem,3.5vw,2.2rem);}
-.doc-where{font-size:.8rem;color:var(--text-dim);margin-top:.3rem;}
+.doc-title{display:flex;align-items:center;gap:.85rem;margin-bottom:1.5rem;}
+.doc-icon{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0;background:var(--harvia-red);color:var(--natural-white);border-radius:12px;box-shadow:0 10px 30px -10px rgba(237,28,36,.7);}
+.doc-icon svg{width:22px;height:22px;}
+.doc-app{font-family:var(--font-display);font-weight:700;font-size:1rem;color:var(--text) !important;line-height:1.2;}
+.doc-where{font-size:.8rem;color:var(--text-dim);margin-top:.15rem;}
+/* Big, short, promise-style headline. */
+.doc h1,.ov h1{font-weight:700;letter-spacing:-.035em;line-height:1.04;text-wrap:balance;}
+.doc h1{font-size:clamp(2rem,5vw,3rem);margin-bottom:1rem;}
 .doc .intro{font-size:1rem;color:var(--text-muted);line-height:1.65;}
 .doc h2{position:relative;font-size:1.2rem;letter-spacing:-.01em;margin:2.75rem 0 1rem;padding-top:1.75rem;border-top:1px solid var(--line);scroll-margin-top:calc(var(--header-h) + 16px);}
 .doc h2::before{content:'';position:absolute;top:-1px;left:0;width:32px;height:2px;background:var(--harvia-red);}
@@ -145,11 +148,6 @@ main.docs{align-items:stretch;}
 .steps-doc .step-num{width:26px;height:26px;font-size:.78rem;margin-top:0;}
 .s-body{flex:1;min-width:0;}
 .s-body>p{padding-top:.15rem;}
-.s-or{margin-top:.9rem;}
-.s-list{list-style:none;margin-top:.5rem;}
-.s-list li{font-size:.92rem;color:var(--text-muted);line-height:1.6;padding-left:1rem;position:relative;}
-.s-list li+li{margin-top:.45rem;}
-.s-list li::before{content:'';position:absolute;left:0;top:.68em;width:5px;height:5px;background:var(--text-dim);}
 .doc p.tip{font-size:.85rem;color:var(--text-dim);margin-top:1rem;}
 
 .cb{display:flex;align-items:flex-start;gap:.5rem;background:#000;border:1px solid var(--line);border-radius:8px;padding:.6rem .6rem .6rem .95rem;margin:.6rem 0 0;}
@@ -290,8 +288,8 @@ function renderOverview(base: string): Response {
     "",
     `<div class="ov">
     <p class="eyebrow">Harvia MCP server</p>
-    <h1>Connect Harvia to your AI&nbsp;assistant</h1>
-    <p class="subtitle">Check and control your sauna by chatting with AI. Choose your app to get started. All you need is your MyHarvia account.</p>
+    <h1>Set up in about a&nbsp;minute.</h1>
+    <p class="subtitle">Connect Harvia to your AI assistant, then check and control your sauna by chatting. Pick your app. All you need is your MyHarvia account.</p>
     <nav class="grid" aria-label="AI apps">${cards}</nav>
     <section class="faq" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Frequently asked questions</h2>
@@ -343,9 +341,8 @@ function renderClient(base: string, cl: Client): Response {
     : "";
   const steps = cl.steps.length
     ? `<h2 id="setup">Setup</h2><ol class="steps-doc">${cl.steps.map((s, i) =>
-        `<li><span class="step-num">${i + 1}</span><div class="s-body"><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}${s.more ?? ""}</div></li>`).join("")}</ol>`
+        `<li><span class="step-num">${i + 1}</span><div class="s-body"><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}</div></li>`).join("")}</ol>`
     : "";
-  const tips = cl.tips?.map(t => `<p class="tip">${t}</p>`).join("") ?? "";
   const usage = cl.usage
     ? `<h2 id="usage">Usage</h2>
        <p>${cl.usage}</p>
@@ -363,12 +360,12 @@ function renderClient(base: string, cl: Client): Response {
   const content = `
     <div class="doc-title">
       <span class="doc-icon">${icon(cl.id)}</span>
-      <div><h1>${escapeHtml(cl.name)}</h1><p class="doc-where">${escapeHtml(cl.where)}</p></div>
+      <div><p class="doc-app">${escapeHtml(cl.name)}</p><p class="doc-where">${escapeHtml(cl.where)}</p></div>
     </div>
+    <h1>${escapeHtml(cl.headline)}</h1>
     <p class="intro">${cl.intro}</p>
     ${notes}
     ${steps}
-    ${tips}
     ${usage}
     ${trouble}
     ${disconnect}`;

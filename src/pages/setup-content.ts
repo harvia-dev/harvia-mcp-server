@@ -12,10 +12,8 @@ export const SERVER_URL = "https://www.harvialabs.com/harvia-mcp/mcp";
 
 export interface Step {
   html: string;
-  /** A command, URL or file to copy, shown in its own block under the step. */
+  /** A command or URL to copy, shown in its own block under the step. */
   code?: string;
-  /** Extra HTML after the code block, e.g. an alternative way to do the step. */
-  more?: string;
 }
 
 export interface QA {
@@ -27,7 +25,9 @@ export interface Client {
   /** URL slug: /setup/<id>. Also the key into BRAND_ICONS. */
   id: string;
   name: string;
-  /** Where it runs, shown under the page title. */
+  /** The page's big promise-style heading. Keep it honest about effort. */
+  headline: string;
+  /** Where it runs, shown next to the app name. */
   where: string;
   intro: string;
   /** Plan limits and other things to know before starting. */
@@ -36,7 +36,6 @@ export interface Client {
   /** Sentence before the example prompt. */
   usage?: string;
   usageNote?: string;
-  tips?: string[];
   troubleshooting?: QA[];
   disconnect?: string;
 }
@@ -47,7 +46,6 @@ const ext = (href: string, label: string) => `<a href="${href}" target="_blank" 
 
 /** Placeholder replaced with a copyable block when rendered. */
 export const CODE = (code: string) => `{{code:${encodeURIComponent(code)}}}`;
-/** Placeholder replaced with a link to another setup page when rendered. */
 
 export const EXAMPLE_PROMPT = "List my saunas";
 
@@ -59,35 +57,25 @@ export const CLIENTS: Client[] = [
   {
     id: "antigravity",
     name: "Antigravity",
+    headline: "Connect Antigravity in under a minute.",
     where: "App, CLI & IDE",
-    intro: `Connect Harvia to Google Antigravity. The app, CLI and IDE share one configuration and one sign-in, so you only set it up once.`,
+    intro: `One command and one sign-in. The Antigravity app, CLI and IDE share them, so you set it up once.`,
     steps: [
-      {
-        html: `Add the server:`,
-        code: `agy mcp add --type http harvia ${SERVER_URL}`,
-        more: `<p class="s-or">Or add it by hand to ${c("~/.gemini/config/mcp_config.json")}. If the file already lists servers, add ${c("harvia")} inside ${c("mcpServers")}.</p>`
-          + CODE(JSON.stringify({ mcpServers: { harvia: { serverUrl: SERVER_URL } } }, null, 2)),
-      },
-      {
-        html: `Sign in once, in the app or the CLI:`,
-        more: `<ul class="s-list">
-          <li>${b("App:")} open ${b("Customizations → Installed → MCP Servers")} and click ${b("Authenticate")} next to harvia. Sign in with MyHarvia in the browser, then paste the code it shows back into Antigravity.</li>
-          <li>${b("CLI:")} type ${c("/mcp")}, choose ${b("harvia")} → ${b("Authenticate")} and sign in in the browser.</li>
-        </ul>`,
-      },
+      { html: `Add the server:`, code: `agy mcp add --type http harvia ${SERVER_URL}` },
+      { html: `In the Antigravity CLI, type ${c("/mcp")}, choose ${b("harvia")} → ${b("Authenticate")} and ${SIGN_IN_LC} in the browser.` },
     ],
     usage: `Ask the agent:`,
-    usageNote: `The IDE has no MCP menu. Once you've signed in through the app or CLI, just ask.`,
     troubleshooting: [
-      { q: `harvia shows as not signed in`, a: `Sign in again: ${b("Authenticate")} in the app, or ${c("/mcp")} → ${b("harvia")} → ${b("Authenticate")} in the CLI.` },
+      { q: `harvia shows as not signed in`, a: `Type ${c("/mcp")}, choose ${b("harvia")} → ${b("Authenticate")} and sign in again.` },
     ],
     disconnect: `Remove the ${c("harvia")} entry from ${c("~/.gemini/config/mcp_config.json")} and restart Antigravity.`,
   },
   {
     id: "chatgpt",
     name: "ChatGPT",
+    headline: "Connect ChatGPT in a few clicks.",
     where: "Web & mobile",
-    intro: `Add Harvia to ChatGPT on the web. Once it's added, you can use it in the ChatGPT mobile apps too.`,
+    intro: `Add Harvia on chatgpt.com once, then use it in the ChatGPT mobile apps too.`,
     notes: [
       `You need a computer for setup. The mobile app can't add MCP servers.`,
       `Custom MCP servers aren't available on every ChatGPT plan. In a ${b("Business")} workspace, only admins and owners can add them.`,
@@ -112,8 +100,9 @@ export const CLIENTS: Client[] = [
   {
     id: "claude",
     name: "Claude",
+    headline: "Connect Claude in under a minute.",
     where: "Web, desktop & mobile",
-    intro: `Add Harvia as a custom connector on claude.ai. It then works in the Claude desktop and mobile apps too.`,
+    intro: `Add Harvia as a connector on claude.ai once. It then works in the Claude desktop and mobile apps too.`,
     notes: [
       `${b("Free plan:")} one custom connector at a time.`,
       `${b("Team or Enterprise:")} an owner adds Harvia in ${b("Organization settings → Connectors")}. You then only do step 4.`,
@@ -135,15 +124,15 @@ export const CLIENTS: Client[] = [
   {
     id: "claude-code",
     name: "Claude Code",
+    headline: "Connect Claude Code in under a minute.",
     where: "CLI",
-    intro: `Add Harvia to Claude Code with one command, then sign in.`,
+    intro: `One command, then sign in. Harvia is then available in every project.`,
     steps: [
-      { html: `Add the server:`, code: `claude mcp add --transport http harvia ${SERVER_URL}` },
+      { html: `Add the server:`, code: `claude mcp add --transport http --scope user harvia ${SERVER_URL}` },
       { html: `Start Claude Code and type ${c("/mcp")}.` },
       { html: `Choose ${b("harvia")} → ${b("Authenticate")} and ${SIGN_IN_LC} in the browser.` },
     ],
     usage: `Ask:`,
-    tips: [`The server is added for the current project only. Add ${c("--scope user")} to the command to use it in every project.`],
     troubleshooting: [
       { q: `harvia says it needs authentication`, a: `Type ${c("/mcp")}, choose ${b("harvia")} and click ${b("Authenticate")}.` },
     ],
@@ -152,8 +141,9 @@ export const CLIENTS: Client[] = [
   {
     id: "codex",
     name: "Codex",
+    headline: "Connect Codex with one command.",
     where: "CLI",
-    intro: `Add Harvia to Codex with one command. Codex opens the sign-in for you.`,
+    intro: `Run the command and Codex opens the sign-in for you.`,
     steps: [
       { html: `Add the server:`, code: `codex mcp add harvia --url ${SERVER_URL}` },
       { html: `A browser window opens. ${SIGN_IN}.` },
@@ -167,8 +157,9 @@ export const CLIENTS: Client[] = [
   {
     id: "gemini",
     name: "Gemini",
+    headline: "Connect Gemini in a few clicks.",
     where: "Web & mobile",
-    intro: `Add Harvia to Gemini on the web. Once it's added, you can use it in the Gemini mobile app too.`,
+    intro: `Add Harvia as a custom app on gemini.google.com once, then use it in the Gemini mobile app too.`,
     notes: [
       `You need a computer for setup, at gemini.google.com.`,
       `Needs a ${b("personal Google account")}. Work and school accounts can't add custom apps. Google may also limit this by country and age.`,
@@ -190,8 +181,9 @@ export const CLIENTS: Client[] = [
   {
     id: "gemini-cli",
     name: "Gemini CLI",
+    headline: "Connect Gemini CLI in under a minute.",
     where: "CLI",
-    intro: `Add Harvia to Gemini CLI with one command, then sign in.`,
+    intro: `One command, then sign in.`,
     steps: [
       { html: `Add the server:`, code: `gemini mcp add -t http harvia ${SERVER_URL}` },
       { html: `Start Gemini CLI and run this, then ${SIGN_IN_LC} in the browser:`, code: `/mcp auth harvia` },
@@ -206,8 +198,9 @@ export const CLIENTS: Client[] = [
   {
     id: "copilot-cli",
     name: "GitHub Copilot CLI",
+    headline: "Connect Copilot CLI in under a minute.",
     where: "CLI",
-    intro: `Add Harvia to GitHub Copilot CLI with one command, then sign in.`,
+    intro: `One command, then sign in.`,
     steps: [
       { html: `Add the server:`, code: `copilot mcp add --transport http harvia ${SERVER_URL}` },
       { html: `Start Copilot CLI, type ${c("/mcp")} and ${SIGN_IN_LC}.` },
@@ -221,6 +214,7 @@ export const CLIENTS: Client[] = [
   {
     id: "other",
     name: "Other apps",
+    headline: "Connect any MCP app in four steps.",
     where: "Any MCP client",
     intro: `Harvia works with any app that supports remote MCP servers over ${b("Streamable HTTP")} with ${b("OAuth")} sign-in.`,
     steps: [
