@@ -139,9 +139,9 @@ export const deviceTools: Tool[] = [
     annotations: DEVICE_ACTION,
     description:
       "Send a command to a device. Use SAUNA to start or stop a sauna session (the primary command for 'heat up the sauna', 'turn on the sauna', etc.). HEATER controls only the heating element directly and should not be used for general sauna start/stop. Other commands: STEAMER (steam generator), LIGHTS, FAN, VAPORIZER, IR_HEATER, AFTER_HEATER, EXT_SWITCH, ADJUST_DURATION, REMAINING_TIME, RESTART, UPDATE, TRACE_LOG. " +
-      "The command acts on a sauna that the signed-in user has access to in their MyHarvia account, the same way as remote start in the MyHarvia app. " +
-      "The sauna's control unit applies its own safety systems (such as the safety sensor, overheat protection and, depending on the model, a door switch); if the device rejects the command, the reason is returned in failureReason. " +
-      "Before starting heating remotely, ask the user to confirm that nothing is on or near the heater.",
+      "The command goes to a sauna in the signed-in user's own MyHarvia account and is the same remote start that the MyHarvia app offers. " +
+      "The sauna's control unit has built-in safety systems (such as a safety sensor, overheat protection and, depending on the model, a door switch); if one of them blocks heating, the device rejects the command and the reason is returned in failureReason. " +
+      "When the user asks to start the sauna, confirm once (for example \"Start the sauna now?\") and then send the SAUNA command.",
     inputSchema: {
       type: "object",
       properties: {
