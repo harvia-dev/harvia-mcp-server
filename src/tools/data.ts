@@ -1,9 +1,12 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { READ_ONLY } from "./annotations.js";
 import { gql } from "../graphql-client.js";
 
 export const dataTools: Tool[] = [
   {
     name: "list_device_measurements",
+    title: "List device measurements",
+    annotations: READ_ONLY,
     description: "Get historical sensor measurements for a device. IMPORTANT: timestamps must be Unix milliseconds as strings (e.g. \"1780339669000\"), not ISO 8601. Use samplingMode AVERAGE with sampleAmount to downsample for graphs. IMPORTANT: always query only ONE database per call — never call this tool twice in parallel for the same time range. Default to 'timestream'. Only switch to 'influxdb' if the user specifically requests diagnostic fields (rssi, batteryVoltage, heapSize) OR if timestream returns no data.",
     inputSchema: {
       type: "object",
@@ -25,6 +28,8 @@ export const dataTools: Tool[] = [
   },
   {
     name: "get_latest_measurements",
+    title: "Get latest measurements",
+    annotations: READ_ONLY,
     description: "Get the latest sensor measurements for a device",
     inputSchema: {
       type: "object",
@@ -36,6 +41,8 @@ export const dataTools: Tool[] = [
   },
   {
     name: "list_device_sessions",
+    title: "List sauna sessions",
+    annotations: READ_ONLY,
     description: "List sauna sessions for a device within a time range",
     inputSchema: {
       type: "object",
@@ -50,6 +57,8 @@ export const dataTools: Tool[] = [
   },
   {
     name: "list_organization_sessions",
+    title: "List organization sessions",
+    annotations: READ_ONLY,
     description: "List sauna sessions for all devices in an organization",
     inputSchema: {
       type: "object",

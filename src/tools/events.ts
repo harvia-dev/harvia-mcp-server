@@ -1,9 +1,12 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { READ_ONLY } from "./annotations.js";
 import { gql } from "../graphql-client.js";
 
 export const eventsTools: Tool[] = [
   {
     name: "list_device_events",
+    title: "List device events",
+    annotations: READ_ONLY,
     description: "List events for a specific device, optionally filtered by time period",
     inputSchema: {
       type: "object",
@@ -20,6 +23,8 @@ export const eventsTools: Tool[] = [
   },
   {
     name: "list_organization_events",
+    title: "List organization events",
+    annotations: READ_ONLY,
     description: "List events for all devices in an organization",
     inputSchema: {
       type: "object",
@@ -36,6 +41,8 @@ export const eventsTools: Tool[] = [
   },
   {
     name: "list_event_metadata",
+    title: "List event types",
+    annotations: READ_ONLY,
     description: "List all available event type definitions with names and descriptions",
     inputSchema: {
       type: "object",

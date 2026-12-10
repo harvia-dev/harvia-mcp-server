@@ -1,9 +1,12 @@
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { READ_ONLY, DEVICE_ACTION } from "./annotations.js";
 import { gql } from "../graphql-client.js";
 
 export const deviceTools: Tool[] = [
   {
     name: "get_device",
+    title: "Get device details",
+    annotations: READ_ONLY,
     description: "Get details of a specific device by ID (type, attributes, roles). Does not include connection state or displayName — use get_device_state for those.",
     inputSchema: {
       type: "object",
@@ -15,6 +18,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "search_devices",
+    title: "Search devices",
+    annotations: READ_ONLY,
     description: "Search for devices by a query string matching device attributes (serial number, model, location, etc.). Does NOT search by display name — to find a device by its display name, use list_user_devices followed by get_device_state.",
     inputSchema: {
       type: "object",
@@ -28,6 +33,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "list_organization_devices",
+    title: "List organization devices",
+    annotations: READ_ONLY,
     description: "List all devices in an organization",
     inputSchema: {
       type: "object",
@@ -59,6 +66,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "list_user_devices",
+    title: "List my devices",
+    annotations: READ_ONLY,
     description: "List all devices accessible to the currently authenticated user. Does not include display names. Always follow up with get_device_state (shadowName='C1') for each device to retrieve the displayName field — this is required both when the user asks to list their devices (include display names in the response) and when finding a device by name the user mentioned.",
     inputSchema: {
       type: "object",
@@ -86,6 +95,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "get_device_state",
+    title: "Get device state",
+    annotations: READ_ONLY,
     description: "Get the device shadow state (desired and reported state) including connection status. Use shadowName='C1' to get the primary sauna state, which includes displayName and heater/sensor settings. The desired and reported fields are JSON strings — parse them to access individual properties. For displayName, prefer reported over desired; fall back to desired if reported is null (e.g. device is offline).",
     inputSchema: {
       type: "object",
@@ -98,6 +109,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "get_device_metadata",
+    title: "Get device owner and contacts",
+    annotations: READ_ONLY,
     description: "Get device metadata including owner, assigned roles, and contact info (name, phone number).",
     inputSchema: {
       type: "object",
@@ -109,6 +122,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "list_device_tags",
+    title: "List device tags",
+    annotations: READ_ONLY,
     description: "List tags assigned to a device",
     inputSchema: {
       type: "object",
@@ -120,8 +135,13 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "send_device_command",
+    title: "Start or stop sauna / send device command",
+    annotations: DEVICE_ACTION,
     description:
-      "Send a command to a device. Use SAUNA to start or stop a sauna session (the primary command for 'heat up the sauna', 'turn on the sauna', etc.). HEATER controls only the heating element directly and should not be used for general sauna start/stop. Other commands: STEAMER (steam generator), LIGHTS, FAN, VAPORIZER, IR_HEATER, AFTER_HEATER, EXT_SWITCH, ADJUST_DURATION, REMAINING_TIME, RESTART, UPDATE, TRACE_LOG.",
+      "Send a command to a device. Use SAUNA to start or stop a sauna session (the primary command for 'heat up the sauna', 'turn on the sauna', etc.). HEATER controls only the heating element directly and should not be used for general sauna start/stop. Other commands: STEAMER (steam generator), LIGHTS, FAN, VAPORIZER, IR_HEATER, AFTER_HEATER, EXT_SWITCH, ADJUST_DURATION, REMAINING_TIME, RESTART, UPDATE, TRACE_LOG. " +
+      "The command acts on a sauna that the signed-in user has access to in their MyHarvia account, the same way as remote start in the MyHarvia app. " +
+      "The sauna's control unit applies its own safety systems (such as the safety sensor, overheat protection and, depending on the model, a door switch); if the device rejects the command, the reason is returned in failureReason. " +
+      "Before starting heating remotely, ask the user to confirm that nothing is on or near the heater.",
     inputSchema: {
       type: "object",
       properties: {
@@ -154,6 +174,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "update_device_state",
+    title: "Update device settings",
+    annotations: DEVICE_ACTION,
     description: "Update the desired state of a device shadow. Do NOT use this to start or stop sauna heating — use send_device_command with commandType SAUNA instead.",
     inputSchema: {
       type: "object",
@@ -168,6 +190,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "get_fleet_status",
+    title: "Get fleet status",
+    annotations: READ_ONLY,
     description: "Get fleet status summary for an organization (connected/disconnected counts, etc.)",
     inputSchema: {
       type: "object",
@@ -196,6 +220,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "list_ota_updates",
+    title: "List firmware updates",
+    annotations: READ_ONLY,
     description: "List available OTA firmware update packages",
     inputSchema: {
       type: "object",
@@ -208,6 +234,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "start_device_ota",
+    title: "Start firmware update",
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     description: "Start an OTA firmware update for a specific device. Use list_ota_updates to get the otaId of available firmware packages.",
     inputSchema: {
       type: "object",
@@ -220,6 +248,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "cancel_device_ota",
+    title: "Cancel firmware update",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     description: "Cancel an in-progress OTA firmware update for a device",
     inputSchema: {
       type: "object",
@@ -231,6 +261,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "list_heater_models",
+    title: "List heater models",
+    annotations: READ_ONLY,
     description: "List available heater models (electric, wood, gas, other)",
     inputSchema: {
       type: "object",
@@ -241,6 +273,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "get_heater_config_metadata",
+    title: "Get heater configuration options",
+    annotations: READ_ONLY,
     description: "Get heater configuration metadata including available brands, power selections, and stones selections",
     inputSchema: {
       type: "object",
@@ -252,6 +286,8 @@ export const deviceTools: Tool[] = [
   },
   {
     name: "list_ota_update_states",
+    title: "List firmware update progress",
+    annotations: READ_ONLY,
     description: "List current OTA firmware update states for devices",
     inputSchema: {
       type: "object",
