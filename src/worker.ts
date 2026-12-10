@@ -53,11 +53,11 @@ export default {
 
       case "/register":
         return request.method === "POST"
-          ? handleClientRegistration(request)
+          ? handleClientRegistration(request, env)
           : new Response("Method Not Allowed", { status: 405 });
 
       case "/authorize":
-        return handleAuthorize(request);
+        return handleAuthorize(request, env);
 
       case "/login":
         return request.method === "POST"
@@ -71,8 +71,17 @@ export default {
 
       case "/mcp":
         if (request.method === "POST") return handleMcp(request, env);
-        if (request.method === "GET")
+        if (request.method === "GET") {
+          // A client asking for an SSE stream must get a stream or 405 (MCP
+          // streamable HTTP). We have no server-initiated messages, so 405.
+          if ((request.headers.get("Accept") ?? "").includes("text/event-stream")) {
+            return new Response("Method Not Allowed", {
+              status: 405,
+              headers: { ...corsHeaders(), Allow: "POST" },
+            });
+          }
           return jsonResponse({ name: "harvia-mcp-server", version: "0.1.0" });
+        }
         return new Response("Method Not Allowed", { status: 405 });
 
       default:
