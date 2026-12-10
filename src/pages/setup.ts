@@ -305,11 +305,11 @@ function renderOverview(pub: string, docs: string): Response {
       <div class="a">${f.a.replace("{{prompts}}", prompts)}</div>
     </details>`).join("");
   return shell(pub,
-    "Connect Harvia to your AI assistant — Harvia MCP server",
+    "Harvia MCP server — Connect your AI assistant",
     "Set up the Harvia MCP server in Claude, ChatGPT, Gemini and other AI apps, and sign in with your MyHarvia account.",
     "",
     `<div class="ov">
-    <h1>Fast Set Up</h1>
+    <h1>Harvia MCP server</h1>
     <p class="subtitle">Connect Harvia to your AI assistant, then check and control your sauna by chatting. Pick your app. All you need is your MyHarvia account.</p>
     <nav class="grid" aria-label="AI apps">${cards}</nav>
     <section class="faq" id="faq" aria-labelledby="faq-h">
