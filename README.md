@@ -34,6 +34,7 @@ src/
   types.ts           — Shared TypeScript interfaces (Env, Session)
   utils.ts           — Utility functions (token generation, HTML escaping, JSON-RPC helpers)
   templates.ts       — Shared HTML: brand CSS, fonts, header component
+  icons.ts           — Brand icons (lobe-icons, MIT) for the setup guide
   session.ts         — KV session management (create, validate, refresh)
   auth.ts            — MyHarvia API authentication (login, token refresh)
   config.ts          — Harvia endpoint discovery (cached from api.harvia.io)
@@ -41,7 +42,8 @@ src/
   oauth.ts           — OAuth 2.1 + PKCE handlers (authorize, login, token, registration, discovery)
   mcp.ts             — MCP endpoint: token auth + JSON-RPC tool dispatch
   pages/
-    setup.ts         — Setup page: OAuth instructions and personal URL login form
+    setup.ts         — Setup guide: /setup app grid and /setup/<app> pages, personal URL form
+    setup-content.ts — Setup guide copy: per-app steps, troubleshooting, help topics
     success.ts       — Post-login page: URL display, setup instructions, URL management
     revoke.ts        — Token revocation handlers
   tools/

@@ -8,7 +8,7 @@ import { corsHeaders, jsonResponse } from "./utils.js";
 import { STYLESHEET } from "./styles.js";
 import { handleOAuthMetadata, handleProtectedResourceMetadata, handleClientRegistration, handleAuthorize, handleLogin, handleToken } from "./oauth.js";
 import { handleMcp } from "./mcp.js";
-import { handleSetupPage, handleSetupSubmit } from "./pages/setup.js";
+import { handleSetupPage, handleSetupSubmit, handleSetupDoc } from "./pages/setup.js";
 import { handleRevoke, handleRevokeAll } from "./pages/revoke.js";
 
 /** Cloudflare Worker default export — the sole HTTP router for this service. */
@@ -18,6 +18,13 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+
+    // Setup guide pages: /setup/<app or help topic>.
+    if (pathname.startsWith("/setup/")) {
+      return request.method === "GET"
+        ? handleSetupDoc(request, pathname.slice("/setup/".length))
+        : new Response("Method Not Allowed", { status: 405 });
     }
 
     switch (pathname) {
