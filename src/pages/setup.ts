@@ -113,7 +113,6 @@ main.docs{align-items:stretch;padding-top:calc(var(--header-h) + 40px);}
 .doc h1{font-size:clamp(1.9rem,4vw,2.4rem);font-weight:700;letter-spacing:-.025em;line-height:1.15;}
 .doc-where{font-size:.85rem;color:var(--text-dim);margin-top:.45rem;}
 .doc p.intro{font-size:1.05rem;margin-top:1.1rem;}
-.doc p.see-also{font-size:.95rem;margin-top:.6rem;}
 .doc h2{font-size:1.45rem;letter-spacing:-.015em;line-height:1.3;margin:3rem 0 1rem;scroll-margin-top:calc(var(--header-h) + 28px);}
 .doc h3{font-family:var(--font-display);font-weight:600;font-size:1.1rem;line-height:1.35;margin:2rem 0 .75rem;scroll-margin-top:calc(var(--header-h) + 28px);}
 .doc h3.q{font-family:var(--font-body);font-size:1rem;margin:1.6rem 0 .35rem;}
@@ -361,14 +360,6 @@ function docShell(base: string, slug: string, title: string, description: string
   </div>`);
 }
 
-/** "Using the CLI or IDE? See …" links between the Antigravity pages. */
-function seeAlso(base: string, cl: Client): string {
-  if (!isAntigravityForm(cl.id)) return "";
-  const others = CLIENTS.filter(o => isAntigravityForm(o.id) && o.id !== cl.id);
-  const forms = others.map(o => o.name.replace("Antigravity ", "")).join(" or ");
-  return `<p class="see-also">Using the ${forms}? See ${others.map(o => `<a href="${pageUrl(base, o.id)}">${escapeHtml(o.name)}</a>`).join(" or ")}.</p>`;
-}
-
 function renderClient(base: string, cl: Client): Response {
   const toc: TocEntry[] = [];
   const h2 = (id: string, text: string) => { toc.push({ id, text, level: 2 }); return `<h2 id="${id}">${escapeHtml(text)}</h2>`; };
@@ -404,7 +395,6 @@ function renderClient(base: string, cl: Client): Response {
     <h1>${escapeHtml(cl.name)}</h1>
     <p class="doc-where">${escapeHtml(cl.where)}</p>
     <p class="intro">${cl.intro}</p>
-    ${seeAlso(base, cl)}
     ${setup}
     ${signIn}
     ${usage}
