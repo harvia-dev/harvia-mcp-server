@@ -11,7 +11,7 @@
 //   POST /revoke-all?s=       revoke every URL
 
 import { Env } from "../types.js";
-import { escapeHtml, getPublicBase } from "../utils.js";
+import { escapeHtml, getPublicBase, getDocsBase } from "../utils.js";
 import { BRAND_FONTS, stylesLink, THEME_COLOR, setupHeader, siteFooter } from "../templates.js";
 import { createManageSession } from "../session.js";
 import { loginWithCredentials } from "../auth.js";
@@ -76,7 +76,7 @@ document.querySelectorAll('[data-ts]').forEach(function(el){
   return new Response(html, { headers: { "Content-Type": "text/html;charset=UTF-8", "Cache-Control": "no-store" } });
 }
 
-function signInPage(base: string, hasError: boolean): Response {
+function signInPage(base: string, docs: string, hasError: boolean): Response {
   return page(base, false, `
   <h1>Revoke old personal URLs</h1>
   <p class="subtitle">Harvia no longer issues personal URLs. If you made one earlier, it works until it expires. Sign in with your MyHarvia account to revoke it now.</p>
@@ -88,7 +88,7 @@ function signInPage(base: string, hasError: boolean): Response {
     <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••">
     <button type="submit" class="btn btn-primary rv-submit">Sign in</button>
   </form>
-  <p class="hint rv-hint">To connect an AI app, follow the <a href="${escapeHtml(base + "/setup")}">setup guide</a> instead.</p>`);
+  <p class="hint rv-hint">To connect an AI app, follow the <a href="${escapeHtml(docs)}">setup guide</a> instead.</p>`);
 }
 
 function listPage(base: string, ms: string, tokens: TokenEntry[]): Response {
@@ -127,7 +127,7 @@ export async function handleRevokePage(request: Request, env: Env): Promise<Resp
   const base = getPublicBase(request);
   const ms = url.searchParams.get("s") ?? "";
   const email = await manageEmail(env, ms);
-  if (!email) return signInPage(base, url.searchParams.has("error"));
+  if (!email) return signInPage(base, getDocsBase(request), url.searchParams.has("error"));
   return listPage(base, ms, await aliveTokens(env, email));
 }
 

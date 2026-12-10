@@ -1,4 +1,4 @@
-import { escapeHtml, getPublicBase } from "../utils.js";
+import { escapeHtml, getPublicBase, getDocsBase } from "../utils.js";
 import { BRAND_FONTS, stylesLink, THEME_COLOR, setupHeader, siteFooter } from "../templates.js";
 import { BRAND_ICONS } from "../icons.js";
 import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, FIRST_USE, COMMON_TROUBLE, Client, Step } from "./setup-content.js";
@@ -22,16 +22,17 @@ function callout(kind: "info" | "ok" | "warn", body: string, label = ""): string
   return `<div class="callout callout-${kind}">${kind === "ok" ? ICON_OK : ICON_INFO}<div>${label ? `<p class="cl-label">${label}</p>` : ""}${body}</div></div>`;
 }
 
-function pageUrl(base: string, slug: string): string {
-  return slug ? `${base}/setup/${slug}` : `${base}/setup`;
+/** Link to a docs page; `docs` comes from getDocsBase. */
+function pageUrl(docs: string, slug: string): string {
+  return slug ? `${docs}/${slug}` : docs;
 }
 
 /** Expands the {{code:…}} and {{link:…}} placeholders used in the content. */
-function expand(html: string, base: string): string {
+function expand(html: string, docs: string): string {
   return html
     .replace(/\{\{code:([^}]*)\}\}/g, (_, code) => codeBlock(decodeURIComponent(code)))
     .replace(/\{\{link:([a-z-]+):([^}]*)\}\}/g, (_, slug, label) =>
-      `<a href="${pageUrl(base, slug)}">${escapeHtml(decodeURIComponent(label))}</a>`);
+      `<a href="${pageUrl(docs, slug)}">${escapeHtml(decodeURIComponent(label))}</a>`);
 }
 
 function icon(id: string): string {
@@ -252,7 +253,8 @@ const SETUP_SCRIPT = `<script>
 })();
 </script>`;
 
-function shell(base: string, title: string, description: string, mainClass: string, body: string, bodyClass = ""): Response {
+/** `pub` (getPublicBase) is only for assets. */
+function shell(pub: string, title: string, description: string, mainClass: string, body: string, bodyClass = ""): Response {
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -262,7 +264,7 @@ function shell(base: string, title: string, description: string, mainClass: stri
 <meta name="description" content="${escapeHtml(description)}">
 ${THEME_COLOR}
 ${BRAND_FONTS}
-${stylesLink(base)}
+${stylesLink(pub)}
 <style>${SETUP_CSS}</style>
 </head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
@@ -287,14 +289,14 @@ const isAntigravityForm = (id: string) => id.startsWith("antigravity-");
 const ORDERED: Client[] = [...CLIENTS].sort((a, b) =>
   a.id === "other" ? 1 : b.id === "other" ? -1 : a.name.localeCompare(b.name, "en"));
 
-function renderOverview(base: string): Response {
+function renderOverview(pub: string, docs: string): Response {
   const card = (href: string, id: string, name: string) => `<a class="card-app" href="${href}">
       ${icon(id)}
       <span class="name">${escapeHtml(name)}</span>
     </a>`;
   const cards = ORDERED
     .filter(cl => !isAntigravityForm(cl.id) || cl.id === "antigravity-app")
-    .map(cl => cl.id === "antigravity-app" ? card(pageUrl(base, cl.id), cl.id, "Antigravity") : card(pageUrl(base, cl.id), cl.id, cl.name))
+    .map(cl => cl.id === "antigravity-app" ? card(pageUrl(docs, cl.id), cl.id, "Antigravity") : card(pageUrl(docs, cl.id), cl.id, cl.name))
     .join("");
   const chevron = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
   const prompts = PROMPTS.map(p => `<button type="button" class="prompt" data-copy="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join("");
@@ -302,7 +304,7 @@ function renderOverview(base: string): Response {
       <summary>${escapeHtml(f.q)}${chevron}</summary>
       <div class="a">${f.a.replace("{{prompts}}", prompts)}</div>
     </details>`).join("");
-  return shell(base,
+  return shell(pub,
     "Connect Harvia to your AI assistant — Harvia MCP server",
     "Set up the Harvia MCP server in Claude, ChatGPT, Gemini and other AI apps, and sign in with your MyHarvia account.",
     "",
@@ -312,46 +314,46 @@ function renderOverview(base: string): Response {
     <nav class="grid" aria-label="AI apps">${cards}</nav>
     <section class="faq" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Frequently asked questions</h2>
-      ${expand(faq, base)}
+      ${expand(faq, docs)}
     </section>
   </div>`, "landing");
 }
 
 // ------------------------------------------------------------------- docs
 
-const faqUrl = (base: string, id = "") => `${base}/setup#faq${id ? `-${id}` : ""}`;
+const faqUrl = (docs: string, id = "") => `${docs}#faq${id ? `-${id}` : ""}`;
 
-function sideNav(base: string, active: string): string {
+function sideNav(docs: string, active: string): string {
   const link = (slug: string, label: string, ico = "") =>
-    `<a href="${pageUrl(base, slug)}"${slug === active ? ` aria-current="page"` : ""}>${ico}<span>${escapeHtml(label)}</span></a>`;
+    `<a href="${pageUrl(docs, slug)}"${slug === active ? ` aria-current="page"` : ""}>${ico}<span>${escapeHtml(label)}</span></a>`;
   return `<nav class="side" aria-label="Setup guide">
     <div class="side-group">${link("", "Overview")}</div>
     <div class="side-group"><p class="side-label">Apps</p>${ORDERED.map(cl => link(cl.id, cl.name, icon(cl.id))).join("")}</div>
-    <div class="side-group"><p class="side-label">Help</p><a href="${faqUrl(base)}"><span>FAQ</span></a></div>
+    <div class="side-group"><p class="side-label">Help</p><a href="${faqUrl(docs)}"><span>FAQ</span></a></div>
   </nav>`;
 }
 
-function pager(base: string, slug: string): string {
+function pager(docs: string, slug: string): string {
   const i = ORDERED.findIndex(cl => cl.id === slug);
   const prev = ORDERED[i - 1];
   const next = ORDERED[i + 1];
   return `<nav class="pager" aria-label="More pages">
-    ${prev ? `<a class="prev" href="${pageUrl(base, prev.id)}"><span class="dir">← Previous</span><span class="nm">${escapeHtml(prev.name)}</span></a>` : ""}
-    ${next ? `<a class="next" href="${pageUrl(base, next.id)}"><span class="dir">Next →</span><span class="nm">${escapeHtml(next.name)}</span></a>` : ""}
+    ${prev ? `<a class="prev" href="${pageUrl(docs, prev.id)}"><span class="dir">← Previous</span><span class="nm">${escapeHtml(prev.name)}</span></a>` : ""}
+    ${next ? `<a class="next" href="${pageUrl(docs, next.id)}"><span class="dir">Next →</span><span class="nm">${escapeHtml(next.name)}</span></a>` : ""}
   </nav>`;
 }
 
 type TocEntry = { id: string; text: string; level: 2 | 3 };
 
-function docShell(base: string, slug: string, title: string, description: string, content: string, toc: TocEntry[]): Response {
+function docShell(pub: string, docs: string, slug: string, title: string, description: string, content: string, toc: TocEntry[]): Response {
   const chevron = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
-  return shell(base, `${title} — Harvia MCP server setup`, description, "docs",
+  return shell(pub, `${title} — Harvia MCP server setup`, description, "docs",
     `<div class="docs-wrap">
-    ${sideNav(base, slug)}
+    ${sideNav(docs, slug)}
     <article class="doc">
-      <details class="mnav"><summary>All apps and help${chevron}</summary>${sideNav(base, slug).replace('aria-label="Setup guide"', 'aria-label="Setup guide (menu)"')}</details>
+      <details class="mnav"><summary>All apps and help${chevron}</summary>${sideNav(docs, slug).replace('aria-label="Setup guide"', 'aria-label="Setup guide (menu)"')}</details>
       ${content}
-      ${pager(base, slug)}
+      ${pager(docs, slug)}
     </article>
     <aside class="toc" aria-label="On this page">
       <p class="toc-label">On this page</p>
@@ -360,7 +362,7 @@ function docShell(base: string, slug: string, title: string, description: string
   </div>`);
 }
 
-function renderClient(base: string, cl: Client): Response {
+function renderClient(pub: string, docs: string, cl: Client): Response {
   const toc: TocEntry[] = [];
   const h2 = (id: string, text: string) => { toc.push({ id, text, level: 2 }); return `<h2 id="${id}">${escapeHtml(text)}</h2>`; };
   const h3 = (text: string) => { const id = slugify(text); toc.push({ id, text, level: 3 }); return `<h3 id="${id}">${escapeHtml(text)}</h3>`; };
@@ -381,11 +383,11 @@ function renderClient(base: string, cl: Client): Response {
        ${codeBlock(EXAMPLE_PROMPT, true)}
        ${callout("info", `<p>${FIRST_USE}</p>`)}
        ${cl.check ? callout("ok", `<p>${cl.check.charAt(0).toUpperCase() + cl.check.slice(1)}</p>`, "Check that it's connected") : ""}
-       <p class="tip">More ideas: <a href="${faqUrl(base, "what-can-it-do")}">What can I ask the AI to do?</a></p>`
+       <p class="tip">More ideas: <a href="${faqUrl(docs, "what-can-it-do")}">What can I ask the AI to do?</a></p>`
     : "";
   const trouble = `${h2("troubleshooting", "Troubleshooting")}
        ${[...(cl.troubleshooting ?? []), ...COMMON_TROUBLE].map(t => `<h3 class="q">${t.q}</h3><div class="p">${t.a}</div>`).join("")}
-       <p class="tip">Still stuck? See the <a href="${faqUrl(base)}">FAQ</a>.</p>`;
+       <p class="tip">Still stuck? See the <a href="${faqUrl(docs)}">FAQ</a>.</p>`;
   const disconnect = cl.disconnect ? `${h2("disconnect", "Disconnect")}<div class="p">${cl.disconnect}</div>` : "";
 
   const content = `
@@ -397,33 +399,34 @@ function renderClient(base: string, cl: Client): Response {
     ${usage}
     ${trouble}
     ${disconnect}`;
-  return docShell(base, cl.id, `Connect ${cl.name}`,
-    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, base), toc);
+  return docShell(pub, docs, cl.id, `Connect ${cl.name}`,
+    `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, docs), toc);
 }
 
 // --------------------------------------------------------------- handlers
 
 export function handleSetupPage(request: Request): Response {
-  return renderOverview(getPublicBase(request));
+  return renderOverview(getPublicBase(request), getDocsBase(request));
 }
 
 /** Personal URLs used to be issued here. Existing ones keep working until
  *  they expire; new ones are no longer created. */
 export function handleSetupSubmit(request: Request): Response {
-  const base = getPublicBase(request);
   return new Response(
-    `Personal URLs are no longer available. Connect your AI app with the Harvia sign-in instead: ${base}/setup\n`,
+    `Personal URLs are no longer available. Connect your AI app with the Harvia sign-in instead: ${getDocsBase(request)}\n`,
     { status: 410, headers: { "Content-Type": "text/plain;charset=UTF-8" } });
 }
 
 /** GET /setup/<slug>: one app's setup guide. */
 export function handleSetupDoc(request: Request, slug: string): Response {
-  const base = getPublicBase(request);
-  if (Object.prototype.hasOwnProperty.call(MOVED_TO_FAQ, slug)) return Response.redirect(faqUrl(base, MOVED_TO_FAQ[slug]), 302);
-  // Old bookmarks of the personal URL page: only revoking is left.
-  if (slug === "personal-url") return Response.redirect(`${base}/setup/revoke`, 302);
+  const pub = getPublicBase(request);
+  const docs = getDocsBase(request);
+  if (Object.prototype.hasOwnProperty.call(MOVED_TO_FAQ, slug)) return Response.redirect(faqUrl(docs, MOVED_TO_FAQ[slug]), 302);
+  // Old bookmarks of the personal URL page: only revoking is left. The revoke
+  // page keeps its old address (pub + /setup/revoke).
+  if (slug === "personal-url") return Response.redirect(`${pub}/setup/revoke`, 302);
   // Antigravity used to be one page; it now has one per form.
-  if (slug === "antigravity") return Response.redirect(pageUrl(base, "antigravity-app"), 301);
+  if (slug === "antigravity") return Response.redirect(pageUrl(docs, "antigravity-app"), 301);
   const cl = CLIENTS.find(c => c.id === slug);
-  return cl ? renderClient(base, cl) : Response.redirect(pageUrl(base, ""), 302);
+  return cl ? renderClient(pub, docs, cl) : Response.redirect(pageUrl(docs, ""), 302);
 }

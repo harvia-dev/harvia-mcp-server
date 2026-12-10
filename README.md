@@ -2,7 +2,7 @@
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the Harvia [MyHarvia Cloud API](https://harvia.io/api) to AI assistants. Lets Claude (or any MCP-compatible client) control and monitor Harvia sauna devices through natural language.
 
-Deployed as a **Cloudflare Worker** with a web-based setup UI. No local installation required — users connect via the [setup page](https://www.harvialabs.com/harvia-mcp/setup).
+Deployed as a **Cloudflare Worker** with a web-based setup UI. No local installation required — users connect via the [setup page](https://www.harvialabs.com/docs).
 
 The MCP server includes main features of the device, events and data services of the [MyHarvia Cloud API](https://harvia.io/api).
 
@@ -18,7 +18,7 @@ The MCP server includes main features of the device, events and data services of
 
 ## How it works
 
-Add the MCP URL as a connector in your AI app. The app handles the OAuth 2.1 flow and asks you to sign in with your MyHarvia account. The [setup page](https://www.harvialabs.com/harvia-mcp/setup) has step-by-step guides per app.
+Add the MCP URL as a connector in your AI app. The app handles the OAuth 2.1 flow and asks you to sign in with your MyHarvia account. The [setup page](https://www.harvialabs.com/docs) has step-by-step guides per app.
 
 When the AI app calls a tool the Worker looks up the session, refreshes the Harvia token if needed, and proxies the request to the appropriate GraphQL endpoint.
 
@@ -38,7 +38,8 @@ src/
   oauth.ts           — OAuth 2.1 + PKCE handlers (authorize, login, token, registration, discovery)
   mcp.ts             — MCP endpoint: token auth + JSON-RPC tool dispatch
   pages/
-    setup.ts         — Setup guide: /setup app grid and FAQ, /setup/<app> pages
+    setup.ts         — Setup docs: /setup app grid and FAQ, /setup/<app> pages
+                       (public at harvialabs.com/docs via a Vercel rewrite)
     setup-content.ts — Setup guide copy: per-app steps, troubleshooting, FAQ
     revoke.ts        — /setup/revoke: sign in and revoke old personal URLs (legacy)
   tools/
