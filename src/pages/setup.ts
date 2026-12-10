@@ -148,6 +148,8 @@ main.docs{align-items:stretch;}
 .steps-doc .step-num{width:26px;height:26px;font-size:.78rem;margin-top:0;}
 .s-body{flex:1;min-width:0;}
 .s-body>p{padding-top:.15rem;}
+.doc p.s-result{font-size:.85rem;margin-top:.55rem;}
+.doc kbd{font-family:var(--font-body);font-size:.8em;font-weight:500;color:var(--text);background:rgba(255,255,255,.08);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:.05em .4em;white-space:nowrap;}
 .doc p.tip{font-size:.85rem;color:var(--text-dim);margin-top:1rem;}
 
 .cb{display:flex;align-items:flex-start;gap:.5rem;background:#000;border:1px solid var(--line);border-radius:8px;padding:.6rem .6rem .6rem .95rem;margin:.6rem 0 0;}
@@ -341,7 +343,7 @@ function renderClient(base: string, cl: Client): Response {
     : "";
   const steps = cl.steps.length
     ? `<h2 id="setup">Setup</h2><ol class="steps-doc">${cl.steps.map((s, i) =>
-        `<li><span class="step-num">${i + 1}</span><div class="s-body"><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}</div></li>`).join("")}</ol>`
+        `<li><span class="step-num">${i + 1}</span><div class="s-body"><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}${s.result ? `<p class="s-result">You&rsquo;ll see <code class="ic">${escapeHtml(s.result)}</code></p>` : ""}</div></li>`).join("")}</ol>`
     : "";
   const usage = cl.usage
     ? `<h2 id="usage">Usage</h2>
