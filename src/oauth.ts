@@ -5,6 +5,7 @@ import { Env, Session } from "./types.js";
 import { generateToken, sha256Base64Url, escapeHtml, jsonResponse, getPublicBase } from "./utils.js";
 import { loginWithCredentials } from "./auth.js";
 import { BRAND_FONTS, stylesLink, THEME_COLOR, setupHeader, siteFooter } from "./templates.js";
+import { checkRedirectUri, checkAuthorizeRedirect, saveClient } from "./redirect.js";
 
 export function handleOAuthMetadata(request: Request): Response {
   const base = getPublicBase(request);
@@ -44,26 +45,89 @@ export function handleProtectedResourceMetadata(request: Request): Response {
   });
 }
 
-export async function handleClientRegistration(request: Request): Promise<Response> {
-  const body = (await request.json()) as Record<string, unknown>;
+export async function handleClientRegistration(request: Request, env: Env): Promise<Response> {
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: "invalid_client_metadata", error_description: "Body must be JSON" }, 400);
+  }
+
+  const rawUris = body.redirect_uris ?? [];
+  if (!Array.isArray(rawUris) || rawUris.some((u) => typeof u !== "string")) {
+    return jsonResponse({ error: "invalid_redirect_uri", error_description: "redirect_uris must be a list of strings" }, 400);
+  }
+  const redirectUris = rawUris as string[];
+  for (const uri of redirectUris) {
+    const check = checkRedirectUri(uri);
+    if (!check.ok) return jsonResponse({ error: "invalid_redirect_uri", error_description: check.reason }, 400);
+  }
+
+  const clientId = generateToken();
+  const clientName = typeof body.client_name === "string" && body.client_name ? body.client_name : "MCP Client";
+  if (redirectUris.length > 0) await saveClient(env, clientId, { redirectUris, clientName });
+
   return jsonResponse({
-    client_id: generateToken(),
+    client_id: clientId,
     client_id_issued_at: Math.floor(Date.now() / 1000),
     client_secret_expires_at: 0,
-    redirect_uris: body.redirect_uris ?? [],
-    client_name: body.client_name ?? "MCP Client",
+    redirect_uris: redirectUris,
+    client_name: clientName,
     token_endpoint_auth_method: "none",
     grant_types: ["authorization_code"],
     response_types: ["code"],
   }, 201);
 }
 
-export function handleAuthorize(request: Request): Response {
+/** Shown instead of the sign-in form when the request cannot be completed safely. Never redirects. */
+function invalidRequestPage(request: Request, reason: string): Response {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign-in request rejected — Harvia</title>
+${THEME_COLOR}
+${BRAND_FONTS}
+${stylesLink(getPublicBase(request))}
+<style>main{justify-content:center;}.column{max-width:420px;}.au-card h1{font-size:1.5rem;margin-bottom:.5rem;}</style>
+</head>
+<body>
+${setupHeader()}
+<main>
+<div class="column">
+<div class="card au-card">
+<div class="card-body">
+  <h1>Sign-in request rejected</h1>
+  <p class="subtitle">The app that opened this page sent an invalid sign-in request, so it was stopped before asking for your password.</p>
+  <div class="error-msg">${escapeHtml(reason)}</div>
+</div>
+</div>
+</div>
+</main>
+${siteFooter()}
+</body>
+</html>`;
+  return new Response(html, { status: 400, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+}
+
+export async function handleAuthorize(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const hasError = url.searchParams.has("error");
+  const clientId = url.searchParams.get("client_id");
+
+  const redirect = await checkAuthorizeRedirect(env, clientId, url.searchParams.get("redirect_uri"));
+  if (!redirect.ok) return invalidRequestPage(request, redirect.reason);
+
+  // Hosts we do not recognise still work, but the user sees where access goes
+  // before typing their password.
+  const destinationNotice = redirect.kind === "other"
+    ? `<div class="error-msg">You are connecting ${redirect.clientName ? `<strong>${escapeHtml(redirect.clientName)}</strong> at ` : ""}<strong>${escapeHtml(redirect.url.host)}</strong>. Continue only if you started this connection from that site.</div>`
+    : "";
 
   const params = new URLSearchParams({
-    redirect_uri: url.searchParams.get("redirect_uri") ?? "",
+    client_id: clientId ?? "",
+    redirect_uri: redirect.url.href,
     state: url.searchParams.get("state") ?? "",
     code_challenge: url.searchParams.get("code_challenge") ?? "",
     code_challenge_method: url.searchParams.get("code_challenge_method") ?? "S256",
@@ -96,6 +160,7 @@ ${setupHeader()}
   <h1>Sign in</h1>
   <p class="subtitle">Use your MyHarvia account to connect your AI app to your saunas.</p>
   <form method="POST" action="${escapeHtml(getPublicBase(request) + "/login?" + params.toString())}">
+    ${destinationNotice}
     ${hasError ? `<div class="error-msg">Wrong email or password. Try again.</div>` : ""}
     <label for="email">Email</label>
     <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com">
@@ -119,7 +184,10 @@ ${siteFooter()}
 
 export async function handleLogin(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const redirectUri = url.searchParams.get("redirect_uri") ?? "";
+  const clientId = url.searchParams.get("client_id");
+  const redirect = await checkAuthorizeRedirect(env, clientId, url.searchParams.get("redirect_uri"));
+  if (!redirect.ok) return invalidRequestPage(request, redirect.reason);
+  const redirectUri = redirect.url.href;
   const state = url.searchParams.get("state") ?? "";
   const codeChallenge = url.searchParams.get("code_challenge") ?? "";
   const codeChallengeMethod = url.searchParams.get("code_challenge_method") ?? "S256";
@@ -133,6 +201,7 @@ export async function handleLogin(request: Request, env: Env): Promise<Response>
     session = await loginWithCredentials(email, password);
   } catch {
     const params = new URLSearchParams({
+      client_id: clientId ?? "",
       redirect_uri: redirectUri,
       state,
       code_challenge: codeChallenge,
@@ -150,7 +219,7 @@ export async function handleLogin(request: Request, env: Env): Promise<Response>
   const code = generateToken();
   await env.SESSIONS.put(
     `code:${code}`,
-    JSON.stringify({ sessionToken, codeChallenge }),
+    JSON.stringify({ sessionToken, codeChallenge, redirectUri }),
     { expirationTtl: 300 }
   );
 
@@ -222,27 +291,43 @@ ${siteFooter()}
   return new Response(html, { headers: { "Content-Type": "text/html;charset=UTF-8" } });
 }
 
+function normalizeUrl(raw: string): string {
+  try {
+    return new URL(raw).href;
+  } catch {
+    return raw;
+  }
+}
+
 export async function handleToken(request: Request, env: Env): Promise<Response> {
   let code = "";
   let codeVerifier = "";
+  let redirectUri = "";
 
   const contentType = request.headers.get("Content-Type") ?? "";
   if (contentType.includes("application/x-www-form-urlencoded") || contentType.includes("multipart/form-data")) {
     const form = await request.formData();
     code = (form.get("code") as string) ?? "";
     codeVerifier = (form.get("code_verifier") as string) ?? "";
+    redirectUri = (form.get("redirect_uri") as string) ?? "";
   } else {
     const body = (await request.json()) as Record<string, string>;
     code = body.code ?? "";
     codeVerifier = body.code_verifier ?? "";
+    redirectUri = body.redirect_uri ?? "";
   }
 
-  const codeData = await env.SESSIONS.get<{ sessionToken: string; codeChallenge: string }>(
+  const codeData = await env.SESSIONS.get<{ sessionToken: string; codeChallenge: string; redirectUri?: string }>(
     `code:${code}`,
     "json"
   );
   if (!codeData) {
     return jsonResponse({ error: "invalid_grant" }, 400);
+  }
+
+  // RFC 6749 §4.1.3: a redirect_uri sent here must match the one the code was issued for.
+  if (redirectUri && codeData.redirectUri && normalizeUrl(redirectUri) !== codeData.redirectUri) {
+    return jsonResponse({ error: "invalid_grant", error_description: "redirect_uri mismatch" }, 400);
   }
 
   const challenge = await sha256Base64Url(codeVerifier);

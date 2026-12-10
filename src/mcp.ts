@@ -48,9 +48,10 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
 
   const { method, params, id } = body;
 
-  // Notifications have no id — no response needed
+  // Notifications have no id. The MCP spec (streamable HTTP) requires
+  // 202 Accepted with no body; some clients treat 204 as a failure.
   if (id === undefined || id === null) {
-    return new Response(null, { status: 204 });
+    return new Response(null, { status: 202, headers: corsHeaders() });
   }
 
   try {
