@@ -37,8 +37,6 @@ export interface Client {
   /** Where it runs, shown under the page heading. */
   where: string;
   intro: string;
-  /** Plan limits and other things to know before starting. */
-  notes?: string[];
   steps: Step[];
   /** Separate sign-in section, for apps whose sign-in differs by surface. */
   signIn?: { intro: string; paths: SignInPath[]; after?: string };
@@ -70,13 +68,20 @@ const OPEN_TERMINAL: Step = {
 };
 const PASTE = `Paste this command into the terminal and press ${kbd("Return")}:`;
 const BROWSER_SIGN_IN: Step = { html: `Your browser opens a Harvia sign-in page. ${SIGN_IN}.` };
-const NOT_FOUND = (cmd: string) => `If Terminal says ${c(`${cmd}: command not found`)}, install it first.`;
+/** Troubleshooting entry for a CLI that isn't installed yet. */
+const NOT_FOUND = (cmd: string, url: string, guide: string, extra = ""): QA => ({
+  q: `Terminal says ${c(`${cmd}: command not found`)}`,
+  a: `Install it from the ${ext(url, guide)}, then open a new Terminal window and try again.${extra ? ` ${extra}` : ""}`,
+});
+const PHONE_SETUP = (app: string): QA => ({
+  q: `Can I set this up on my phone?`,
+  a: `No. Do it once in a web browser on a computer. Harvia then works in the ${app} mobile app too.`,
+});
 
 // Antigravity's app, CLI and IDE share one MCP config and one sign-in, so
 // all three pages add Harvia with the same command.
-const AGY_NOTES = [
-  `The first step uses the Antigravity CLI (${c("agy")}). If Terminal says ${c("agy: command not found")}, install it from the ${ext("https://antigravity.google/docs", "Antigravity install guide")}.`,
-];
+const AGY_NOT_FOUND = NOT_FOUND("agy", "https://antigravity.google/docs", "Antigravity install guide",
+  `The Antigravity app keeps its own copy of ${c("agy")} in ${c("~/.gemini/bin")}, which Terminal doesn't find by itself.`);
 const AGY_ADD: Step = { html: PASTE, code: `agy mcp add harvia ${SERVER_URL}`, result: `Added MCP server "harvia" (http)` };
 const AGY_CLI_SIGN_IN: Step[] = [
   { html: `Start the Antigravity CLI: type ${c("agy")} and press ${kbd("Return")}.` },
@@ -93,7 +98,6 @@ export const CLIENTS: Client[] = [
     name: "Antigravity App",
     where: "Desktop app",
     intro: `Add Harvia to the Antigravity app and sign in with MyHarvia.`,
-    notes: AGY_NOTES,
     steps: [
       OPEN_TERMINAL,
       AGY_ADD,
@@ -106,6 +110,7 @@ export const CLIENTS: Client[] = [
     usage: `Ask the agent:`,
     check: `in ${b("Customizations")} → ${b("Installed")} → ${b("MCP Servers")}, harvia shows its tools as enabled.`,
     troubleshooting: [
+      AGY_NOT_FOUND,
       { q: `The browser page shows a code, and nothing else happens`, a: `That's expected. Copy the code and paste it into the ${b("Paste code")} field in the Antigravity app, then click ${b("Submit")}.` },
       { q: `harvia shows as not signed in`, a: `Open ${b("Customizations")} → ${b("Installed")} → ${b("MCP Servers")}, click ${b("Authenticate")} next to harvia and sign in again.` },
     ],
@@ -116,7 +121,6 @@ export const CLIENTS: Client[] = [
     name: "Antigravity CLI",
     where: "CLI",
     intro: `Add Harvia to the Antigravity CLI and sign in with MyHarvia.`,
-    notes: AGY_NOTES,
     steps: [
       OPEN_TERMINAL,
       AGY_ADD,
@@ -125,6 +129,7 @@ export const CLIENTS: Client[] = [
     usage: `Ask the agent:`,
     check: `in the Antigravity CLI, type ${c("/mcp")}. harvia shows as connected. It can say ${b("initializing")} for about a minute. If it stays that way, quit ${c("agy")} and start it again.`,
     troubleshooting: [
+      AGY_NOT_FOUND,
       { q: `The browser page shows a code, and nothing else happens`, a: `That's expected. Copy the code, paste it into the terminal and press Return.` },
       { q: `harvia shows as not signed in`, a: `In the Antigravity CLI, type ${c("/mcp")}, choose ${b("harvia")} → ${b("Authenticate")} and sign in again.` },
     ],
@@ -135,7 +140,6 @@ export const CLIENTS: Client[] = [
     name: "Antigravity IDE",
     where: "IDE",
     intro: `Add Harvia to the Antigravity IDE and sign in with MyHarvia.`,
-    notes: AGY_NOTES,
     steps: [
       OPEN_TERMINAL,
       AGY_ADD,
@@ -150,6 +154,7 @@ export const CLIENTS: Client[] = [
     usage: `In the IDE, ask the agent:`,
     check: `the agent answers with your saunas. In Terminal, ${c("agy mcp list")} shows harvia as enabled.`,
     troubleshooting: [
+      AGY_NOT_FOUND,
       { q: `The agent doesn't use Harvia`, a: `Sign in from Terminal as shown above, then start a new conversation in the IDE.` },
       { q: `The browser page shows a code, and nothing else happens`, a: `That's expected. Copy the code, paste it into the terminal and press Return.` },
     ],
@@ -160,11 +165,6 @@ export const CLIENTS: Client[] = [
     name: "ChatGPT",
     where: "Web & mobile",
     intro: `Add Harvia to ChatGPT on the web and sign in with MyHarvia. It then works in the mobile apps too.`,
-    notes: [
-      `Do this in a web browser on a computer. The mobile app can't add MCP servers.`,
-      `Tested with ${b("ChatGPT Business")}. On personal plans, the option may not be available. In a Business workspace, only admins and owners can add servers.`,
-      `If your workspace already has ${b("Harvia MCP")} on its tab under ${b("Plugins")}, just install it there and sign in. You don't need to create it.`,
-    ],
     steps: [
       { html: `In your browser, open ${ext("https://chatgpt.com/plugins", "chatgpt.com/plugins")} and sign in to ChatGPT.` },
       { html: `Click the ${b("+")} button at the top right, then ${b("Add custom MCP server")}.` },
@@ -176,9 +176,11 @@ export const CLIENTS: Client[] = [
     ],
     usage: `Start a new chat, type ${b("@")} and choose ${b("Harvia MCP")}. Then ask:`,
     troubleshooting: [
-      { q: `I don't see "Add custom MCP server"`, a: `Your plan or workspace doesn't allow custom MCP servers. In a Business workspace, ask an admin or owner to add Harvia.` },
+      { q: `I don't see "Add custom MCP server"`, a: `Custom MCP servers are tested on ${b("ChatGPT Business")}; personal plans may not have the option. In a Business workspace, only admins and owners can add them. Ask one to add Harvia.` },
+      { q: `Harvia MCP is already in my workspace`, a: `Install it from your workspace's tab under ${b("Plugins")} and sign in. You don't need to create it.` },
       { q: `It says the name is already taken`, a: `Your workspace already has Harvia. Install it from your workspace's tab under ${b("Plugins")} instead.` },
       { q: `ChatGPT doesn't use Harvia`, a: `Type ${b("@")} and choose ${b("Harvia MCP")} before your question.` },
+      PHONE_SETUP("ChatGPT"),
     ],
     disconnect: `Open ${ext("https://chatgpt.com/plugins", "chatgpt.com/plugins")}, select ${b("Harvia MCP")}, open the ${b("⋯")} menu and choose ${b("Disconnect")}.`,
   },
@@ -187,13 +189,9 @@ export const CLIENTS: Client[] = [
     name: "Claude",
     where: "Web, desktop & mobile",
     intro: `Add Harvia as a connector on claude.ai and sign in with MyHarvia. It then works in the desktop and mobile apps too.`,
-    notes: [
-      `${b("Free plan:")} one custom connector at a time.`,
-      `${b("Team or Enterprise:")} only an owner can add custom connectors. Members then just click ${b("Connect")} next to Harvia.`,
-    ],
     steps: [
       { html: `In your browser, open ${ext("https://claude.ai/plugins", "claude.ai/plugins")} and sign in to Claude. You'll see the ${b("Plugins")} page.` },
-      { html: `Click ${b("Add")} at the top right, then ${b("Add custom connector")}. If it's greyed out, ask your organization's owner to add Harvia.` },
+      { html: `Click ${b("Add")} at the top right, then ${b("Add custom connector")}.` },
       { html: `Give it the name ${b("Harvia")}, paste this URL into the server URL field, and add it:`, code: SERVER_URL },
       { html: `${SIGN_IN} on the Harvia page that opens. If it doesn't open, click ${b("Connect")} next to Harvia. Harvia then shows as connected.` },
     ],
@@ -201,7 +199,8 @@ export const CLIENTS: Client[] = [
     troubleshooting: [
       { q: `Claude doesn't use Harvia`, a: `Click ${b("+")} below the message box, open ${b("Connectors")} and switch ${b("Harvia")} on.` },
       { q: `It asks me to connect again`, a: `Your sign-in has expired. Open ${ext("https://claude.ai/plugins", "claude.ai/plugins")}, select ${b("Harvia")} and click ${b("Connect")}.` },
-      { q: `I can't add another connector`, a: `The Free plan allows one custom connector. Remove the other one first, or upgrade.` },
+      { q: `I can't add another connector`, a: `The Free plan allows one custom connector at a time. Remove the other one first, or upgrade.` },
+      { q: `${b("Add custom connector")} is greyed out`, a: `On Team and Enterprise plans, only an owner can add custom connectors. Ask your organization's owner to add Harvia. You then just click ${b("Connect")} next to it.` },
     ],
     disconnect: `Open ${ext("https://claude.ai/plugins", "claude.ai/plugins")}, select ${b("Harvia")}, open the ${b("⋯")} menu and choose ${b("Remove")}.`,
   },
@@ -210,10 +209,6 @@ export const CLIENTS: Client[] = [
     name: "Claude Code",
     where: "CLI",
     intro: `Add Harvia to Claude Code for all your projects and sign in with MyHarvia.`,
-    notes: [
-      `Install Claude Code first: ${ext("https://code.claude.com/docs/en/setup", "Claude Code install guide")}. ${NOT_FOUND("claude")}`,
-      `Claude Code needs a paid Claude plan (Pro, Max, Team or Enterprise) or a Claude Console account. The free plan doesn't include it.`,
-    ],
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `claude mcp add --transport http --scope user harvia ${SERVER_URL}`, result: `Added HTTP MCP server harvia with URL: ${SERVER_URL} to user config` },
@@ -224,6 +219,8 @@ export const CLIENTS: Client[] = [
     usage: `Ask:`,
     check: `In Claude Code, type ${c("/mcp")}. harvia shows as connected.`,
     troubleshooting: [
+      NOT_FOUND("claude", "https://code.claude.com/docs/en/setup", "Claude Code install guide"),
+      { q: `Which plan do I need?`, a: `A paid Claude plan (Pro, Max, Team or Enterprise) or a Claude Console account. The free plan doesn't include Claude Code.` },
       { q: `harvia says it needs authentication`, a: `In Claude Code, type ${c("/mcp")}, choose ${b("harvia")} and click ${b("Authenticate")}.` },
     ],
     disconnect: `Open Terminal, paste this command and press Return:${CODE("claude mcp remove --scope user harvia")}`,
@@ -233,10 +230,6 @@ export const CLIENTS: Client[] = [
     name: "Codex",
     where: "CLI",
     intro: `Add Harvia to Codex and sign in with MyHarvia.`,
-    notes: [
-      `Install Codex first: ${ext("https://learn.chatgpt.com/docs/codex/cli", "Codex CLI install guide")}. ${NOT_FOUND("codex")}`,
-      `You sign in to Codex with your ChatGPT account.`,
-    ],
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `codex mcp add harvia --url ${SERVER_URL}`, result: `Added global MCP server 'harvia'.` },
@@ -245,6 +238,8 @@ export const CLIENTS: Client[] = [
     usage: `Start Codex (type ${c("codex")} and press ${kbd("Return")}) and ask:`,
     check: `In Terminal, run ${c("codex mcp list")}. harvia is in the list.`,
     troubleshooting: [
+      NOT_FOUND("codex", "https://learn.chatgpt.com/docs/codex/cli", "Codex CLI install guide"),
+      { q: `Which account do I need?`, a: `You sign in to Codex with your ChatGPT account.` },
       { q: `The browser didn't open`, a: `Start the sign-in yourself. Paste this into the terminal and press Return:${CODE("codex mcp login harvia")}` },
     ],
     disconnect: `Open Terminal, paste this command and press Return:${CODE("codex mcp remove harvia")}`,
@@ -254,10 +249,6 @@ export const CLIENTS: Client[] = [
     name: "Gemini",
     where: "Web & mobile",
     intro: `Add Harvia to Gemini on the web and sign in with MyHarvia. It then works in the mobile app too.`,
-    notes: [
-      `Do this in a web browser on a computer.`,
-      `Needs a ${b("personal Google account")}. Work and school accounts can't add custom apps. Google may also limit this by country and age.`,
-    ],
     steps: [
       { html: `In your browser, open ${ext("https://gemini.google.com/customize/connectors", "gemini.google.com/customize/connectors")} and sign in with your Google account. You'll see the ${b("Connectors")} page.` },
       { html: `Click ${b("Create custom app")}.` },
@@ -266,8 +257,9 @@ export const CLIENTS: Client[] = [
     ],
     usage: `Start a new chat, type ${b("@")} and choose ${b("Harvia")}. Then ask:`,
     troubleshooting: [
-      { q: `I don't see "Create custom app"`, a: `You're signed in with a work or school account, or custom apps aren't available for your account yet. Try a personal Google account.` },
+      { q: `I don't see "Create custom app"`, a: `Custom apps need a ${b("personal Google account")}. Work and school accounts can't add them, and Google may also limit them by country and age. Sign in with a personal Google account and try again.` },
       { q: `Gemini doesn't use Harvia`, a: `Type ${b("@")} and choose ${b("Harvia")} before your question.` },
+      PHONE_SETUP("Gemini"),
     ],
     disconnect: `Open ${ext("https://gemini.google.com/customize/connectors", "gemini.google.com/customize/connectors")} and select Harvia. Click ${b("Disconnect")} to sign out. To remove it completely, open the ${b("⋯")} ${b("More options")} menu, choose ${b("Delete")} and confirm with ${b("Remove")}.`,
   },
@@ -276,10 +268,6 @@ export const CLIENTS: Client[] = [
     name: "Gemini CLI",
     where: "CLI",
     intro: `Add Harvia to Gemini CLI for all your folders and sign in with MyHarvia.`,
-    notes: [
-      `Install Gemini CLI first: ${ext("https://geminicli.com/docs/get-started/installation/", "Gemini CLI install guide")}. ${NOT_FOUND("gemini")}`,
-      `Google has moved free and Google One accounts from Gemini CLI to Antigravity CLI. If that's you, follow the ${LINK("antigravity-cli", "Antigravity CLI")} guide instead.`,
-    ],
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `gemini mcp add --scope user --transport http harvia ${SERVER_URL}`, result: `MCP server "harvia" added to user settings. (http)` },
@@ -290,6 +278,8 @@ export const CLIENTS: Client[] = [
     usage: `Ask:`,
     check: `In Gemini CLI, type ${c("/mcp")}. harvia shows as connected.`,
     troubleshooting: [
+      NOT_FOUND("gemini", "https://geminicli.com/docs/get-started/installation/", "Gemini CLI install guide"),
+      { q: `Which account do I need?`, a: `Google has moved free and Google One accounts from Gemini CLI to Antigravity CLI. If that's you, follow the ${LINK("antigravity-cli", "Antigravity CLI")} guide instead.` },
       { q: `harvia is disconnected or unauthorized`, a: `In Gemini CLI, type this and press Return to sign in again:${CODE("/mcp auth harvia")}` },
     ],
     disconnect: `Open Terminal, paste this command and press Return:${CODE("gemini mcp remove --scope user harvia")}`,
@@ -299,10 +289,6 @@ export const CLIENTS: Client[] = [
     name: "GitHub Copilot CLI",
     where: "CLI",
     intro: `Add Harvia to GitHub Copilot CLI and sign in with MyHarvia.`,
-    notes: [
-      `Install Copilot CLI first: ${ext("https://docs.github.com/en/copilot/how-tos/copilot-cli/install-copilot-cli", "Copilot CLI install guide")}. ${NOT_FOUND("copilot")}`,
-      `It needs an active GitHub Copilot subscription.`,
-    ],
     steps: [
       OPEN_TERMINAL,
       { html: PASTE, code: `copilot mcp add --transport http harvia ${SERVER_URL}` },
@@ -313,6 +299,8 @@ export const CLIENTS: Client[] = [
     usage: `Ask:`,
     check: `In Copilot CLI, type ${c("/mcp")}. harvia shows as connected.`,
     troubleshooting: [
+      NOT_FOUND("copilot", "https://docs.github.com/en/copilot/how-tos/copilot-cli/install-copilot-cli", "Copilot CLI install guide"),
+      { q: `Which plan do I need?`, a: `An active GitHub Copilot subscription.` },
       { q: `harvia asks me to sign in again`, a: `In Copilot CLI, type ${c("/mcp")}, choose ${b("harvia")} and sign in again.` },
     ],
     disconnect: `Open Terminal, paste this command and press Return:${CODE("copilot mcp remove harvia")}`,
@@ -379,7 +367,7 @@ export const FAQ: FaqItem[] = [
   {
     id: "free",
     q: "Is it free?",
-    a: `<p>Yes. The Harvia MCP server costs nothing; you only need a MyHarvia account. Some AI apps limit custom connectors on their free plans. Check the notes on your app's page.</p>`,
+    a: `<p>Yes. The Harvia MCP server costs nothing; you only need a MyHarvia account. Some AI apps limit custom connectors on their free plans. See Troubleshooting on your app's page.</p>`,
   },
   {
     id: "account",

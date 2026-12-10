@@ -368,10 +368,7 @@ function renderClient(base: string, cl: Client): Response {
   const stepList = (list: Step[]) => `<ol class="doc-steps">${list.map(s =>
     `<li><p>${s.html}</p>${s.code ? codeBlock(s.code) : ""}${s.result ? `<p class="s-result">You&rsquo;ll see <code class="ic">${escapeHtml(s.result)}</code></p>` : ""}</li>`).join("")}</ol>`;
 
-  const before = cl.notes?.length
-    ? callout("info", `<ul>${cl.notes.map(n => `<li>${n}</li>`).join("")}</ul>`, "Before you start")
-    : "";
-  const setup = `${h2("setup", "Setup")}${before}${stepList(cl.steps)}`;
+  const setup = `${h2("setup", "Setup")}${stepList(cl.steps)}`;
   const signIn = cl.signIn
     ? `${h2("sign-in", "Sign in")}
        <p>${cl.signIn.intro}</p>
