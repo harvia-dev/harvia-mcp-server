@@ -34,8 +34,6 @@ export interface Client {
   /** URL slug: /setup/<id>. Also the key into BRAND_ICONS. */
   id: string;
   name: string;
-  /** Overview grid group: chat apps first, developer tools second. */
-  group: "chat" | "dev";
   /** Where it runs, shown under the page heading. */
   where: string;
   intro: string;
@@ -88,12 +86,11 @@ const AGY_CLI_SIGN_IN: Step[] = [
 ];
 const AGY_DISCONNECT = `Open Terminal, paste this command and press Return. It removes Harvia from the Antigravity app, CLI and IDE:${CODE("agy mcp remove harvia")}`;
 
-/** Alphabetical within each group, except that the catch-all comes last. */
+/** Pages are shown alphabetically (see ORDERED in setup.ts), "Other apps" last. */
 export const CLIENTS: Client[] = [
   {
     id: "antigravity-app",
     name: "Antigravity App",
-    group: "dev",
     where: "Desktop app",
     intro: `Add Harvia to the Antigravity app and sign in with MyHarvia.`,
     notes: AGY_NOTES,
@@ -117,7 +114,6 @@ export const CLIENTS: Client[] = [
   {
     id: "antigravity-cli",
     name: "Antigravity CLI",
-    group: "dev",
     where: "CLI",
     intro: `Add Harvia to the Antigravity CLI and sign in with MyHarvia.`,
     notes: AGY_NOTES,
@@ -137,7 +133,6 @@ export const CLIENTS: Client[] = [
   {
     id: "antigravity-ide",
     name: "Antigravity IDE",
-    group: "dev",
     where: "IDE",
     intro: `Add Harvia to the Antigravity IDE and sign in with MyHarvia.`,
     notes: AGY_NOTES,
@@ -163,7 +158,6 @@ export const CLIENTS: Client[] = [
   {
     id: "chatgpt",
     name: "ChatGPT",
-    group: "chat",
     where: "Web & mobile",
     intro: `Add Harvia to ChatGPT on the web and sign in with MyHarvia. It then works in the mobile apps too.`,
     notes: [
@@ -191,7 +185,6 @@ export const CLIENTS: Client[] = [
   {
     id: "claude",
     name: "Claude",
-    group: "chat",
     where: "Web, desktop & mobile",
     intro: `Add Harvia as a connector on claude.ai and sign in with MyHarvia. It then works in the desktop and mobile apps too.`,
     notes: [
@@ -215,7 +208,6 @@ export const CLIENTS: Client[] = [
   {
     id: "claude-code",
     name: "Claude Code",
-    group: "dev",
     where: "CLI",
     intro: `Add Harvia to Claude Code for all your projects and sign in with MyHarvia.`,
     notes: [
@@ -239,7 +231,6 @@ export const CLIENTS: Client[] = [
   {
     id: "codex",
     name: "Codex",
-    group: "dev",
     where: "CLI",
     intro: `Add Harvia to Codex and sign in with MyHarvia.`,
     notes: [
@@ -261,7 +252,6 @@ export const CLIENTS: Client[] = [
   {
     id: "gemini",
     name: "Gemini",
-    group: "chat",
     where: "Web & mobile",
     intro: `Add Harvia to Gemini on the web and sign in with MyHarvia. It then works in the mobile app too.`,
     notes: [
@@ -284,7 +274,6 @@ export const CLIENTS: Client[] = [
   {
     id: "gemini-cli",
     name: "Gemini CLI",
-    group: "dev",
     where: "CLI",
     intro: `Add Harvia to Gemini CLI for all your folders and sign in with MyHarvia.`,
     notes: [
@@ -308,7 +297,6 @@ export const CLIENTS: Client[] = [
   {
     id: "copilot-cli",
     name: "GitHub Copilot CLI",
-    group: "dev",
     where: "CLI",
     intro: `Add Harvia to GitHub Copilot CLI and sign in with MyHarvia.`,
     notes: [
@@ -332,7 +320,6 @@ export const CLIENTS: Client[] = [
   {
     id: "other",
     name: "Other apps",
-    group: "dev",
     where: "Any MCP client",
     intro: `Harvia works with any app that supports remote MCP servers over ${b("Streamable HTTP")} with ${b("OAuth")} sign-in.`,
     steps: [

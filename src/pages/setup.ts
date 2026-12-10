@@ -56,9 +56,7 @@ body.landing{
 .ov{width:100%;max-width:820px;text-align:center;}
 .ov h1{font-size:clamp(2.4rem,6vw,3.75rem);font-weight:700;letter-spacing:-.035em;line-height:1.04;margin-bottom:1rem;}
 .ov .subtitle{max-width:52ch;font-size:1rem;margin:0 auto;}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;}
-.grid-label{font-family:var(--font-display);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);margin:2.25rem 0 .85rem;}
-.grid-label span{color:var(--harvia-red);}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;margin-top:2.5rem;}
 .card-app{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;
   min-height:100px;padding:.9rem .5rem;
@@ -285,13 +283,18 @@ ${SETUP_SCRIPT}
 /** Antigravity has one docs page per form but one card on the landing page. */
 const isAntigravityForm = (id: string) => id.startsWith("antigravity-");
 
+/** Apps in alphabetical order, "Other apps" last: the order of the landing
+ *  grid, the sidebar and the previous/next links. */
+const ORDERED: Client[] = [...CLIENTS].sort((a, b) =>
+  a.id === "other" ? 1 : b.id === "other" ? -1 : a.name.localeCompare(b.name, "en"));
+
 function renderOverview(base: string): Response {
   const card = (href: string, id: string, name: string) => `<a class="card-app" href="${href}">
       ${icon(id)}
       <span class="name">${escapeHtml(name)}</span>
     </a>`;
-  const cards = (group: Client["group"]) => CLIENTS
-    .filter(cl => cl.group === group && (!isAntigravityForm(cl.id) || cl.id === "antigravity-app"))
+  const cards = ORDERED
+    .filter(cl => !isAntigravityForm(cl.id) || cl.id === "antigravity-app")
     .map(cl => cl.id === "antigravity-app" ? card(pageUrl(base, cl.id), cl.id, "Antigravity") : card(pageUrl(base, cl.id), cl.id, cl.name))
     .join("");
   const chevron = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
@@ -307,12 +310,7 @@ function renderOverview(base: string): Response {
     `<div class="ov">
     <h1>Fast Set Up</h1>
     <p class="subtitle">Connect Harvia to your AI assistant, then check and control your sauna by chatting. Pick your app. All you need is your MyHarvia account.</p>
-    <nav aria-label="AI apps">
-      <h2 class="grid-label">Chat apps <span>(easiest)</span></h2>
-      <div class="grid">${cards("chat")}</div>
-      <h2 class="grid-label">Developer tools</h2>
-      <div class="grid">${cards("dev")}</div>
-    </nav>
+    <nav class="grid" aria-label="AI apps">${cards}</nav>
     <section class="faq" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Frequently asked questions</h2>
       ${expand(faq, base)}
@@ -327,19 +325,17 @@ const faqUrl = (base: string, id = "") => `${base}/setup#faq${id ? `-${id}` : ""
 function sideNav(base: string, active: string): string {
   const link = (slug: string, label: string, ico = "") =>
     `<a href="${pageUrl(base, slug)}"${slug === active ? ` aria-current="page"` : ""}>${ico}<span>${escapeHtml(label)}</span></a>`;
-  const group = (g: Client["group"]) => CLIENTS.filter(cl => cl.group === g).map(cl => link(cl.id, cl.name, icon(cl.id))).join("");
   return `<nav class="side" aria-label="Setup guide">
     <div class="side-group">${link("", "Overview")}</div>
-    <div class="side-group"><p class="side-label">Chat apps</p>${group("chat")}</div>
-    <div class="side-group"><p class="side-label">Developer tools</p>${group("dev")}</div>
+    <div class="side-group"><p class="side-label">Apps</p>${ORDERED.map(cl => link(cl.id, cl.name, icon(cl.id))).join("")}</div>
     <div class="side-group"><p class="side-label">Help</p><a href="${faqUrl(base)}"><span>FAQ</span></a></div>
   </nav>`;
 }
 
 function pager(base: string, slug: string): string {
-  const i = CLIENTS.findIndex(cl => cl.id === slug);
-  const prev = CLIENTS[i - 1];
-  const next = CLIENTS[i + 1];
+  const i = ORDERED.findIndex(cl => cl.id === slug);
+  const prev = ORDERED[i - 1];
+  const next = ORDERED[i + 1];
   return `<nav class="pager" aria-label="More pages">
     ${prev ? `<a class="prev" href="${pageUrl(base, prev.id)}"><span class="dir">← Previous</span><span class="nm">${escapeHtml(prev.name)}</span></a>` : ""}
     ${next ? `<a class="next" href="${pageUrl(base, next.id)}"><span class="dir">Next →</span><span class="nm">${escapeHtml(next.name)}</span></a>` : ""}
