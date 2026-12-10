@@ -94,16 +94,16 @@ ${setupHeader()}
 <div class="card au-card">
 <div class="card-body">
   <h1>Sign in</h1>
-  <p class="subtitle">Sign in with your MyHarvia account to connect to Harvia MCP server.</p>
+  <p class="subtitle">Use your MyHarvia account to connect your AI app to your saunas.</p>
   <form method="POST" action="${escapeHtml(getPublicBase(request) + "/login?" + params.toString())}">
-    ${hasError ? `<div class="error-msg">Incorrect email or password. Please try again.</div>` : ""}
+    ${hasError ? `<div class="error-msg">Wrong email or password. Try again.</div>` : ""}
     <label for="email">Email</label>
     <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com">
     <label for="password">Password</label>
     <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••">
     <button type="submit" class="btn btn-primary au-submit">Sign in</button>
   </form>
-  <p class="hint au-hint">Use your MyHarvia credentials &mdash; the same ones you use in the MyHarvia app.</p>
+  <p class="hint au-hint">Use the same email and password as in the MyHarvia app.</p>
   <button class="forgot-btn" onclick="document.getElementById('forgot-info').classList.toggle('open')">Forgot password?</button>
   <div class="forgot-info" id="forgot-info">You can restore a forgotten password in the MyHarvia app or Harvia Web Portal.</div>
 </div>
@@ -203,8 +203,8 @@ ${setupHeader()}
       <polyline points="20 6 9 17 4 12"/>
     </svg>
   </div>
-  <h1>Login successful</h1>
-  <p class="subtitle">Redirecting<span class="dots" id="dots"></span></p>
+  <h1>You&rsquo;re signed in</h1>
+  <p class="subtitle">Taking you back to your AI app<span class="dots" id="dots"></span></p>
 </div>
 </div>
 </div>

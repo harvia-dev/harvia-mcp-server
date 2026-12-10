@@ -21,7 +21,7 @@ export async function renderSetupSuccess(request: Request, env: Env, email: stri
       ? `<form method="POST" action="${escapeHtml(base + "/revoke?s=" + ms)}" style="display:inline;">
           <input type="hidden" name="token" value="${escapeHtml(e.token)}">
           <input type="hidden" name="ref" value="logout">
-          <button type="submit" class="revoke-btn" onclick="return confirm('Revoke this URL and log out? Claude will lose access to your Harvia devices.')">Revoke &amp; log out</button>
+          <button type="submit" class="revoke-btn" onclick="return confirm('Revoke this URL and log out? Apps using it will lose access to your saunas.')">Revoke &amp; log out</button>
         </form>`
       : `<form method="POST" action="${escapeHtml(base + "/revoke?s=" + ms)}" style="display:inline;">
           <input type="hidden" name="token" value="${escapeHtml(e.token)}">
@@ -53,9 +53,6 @@ main{align-items:center;}
 .sc-link:hover{color:var(--text);border-bottom-color:var(--text);}
 .sc-hint{margin-top:1.1rem;}
 .sc-aside{font-size:.8rem;color:var(--text-muted);line-height:1.6;margin-top:.85rem;}
-.sc-muted{color:var(--text-dim);}
-.sc-more{margin-top:.6rem;font-style:italic;}
-.instruction-body>.notice-beta{margin-bottom:1.15rem;}
 /* The row for the URL just issued. */
 .sc-current{background:rgba(237,28,36,.08);}
 .sc-badge{
@@ -78,10 +75,6 @@ function copyText(text, btn) {
   btn.textContent = '✓ Copied';
   btn.classList.add('ok');
   setTimeout(() => { btn.textContent = orig; btn.classList.remove('ok'); }, 2000);
-}
-function switchTab(os) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.os === os));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.dataset.os === os));
 }
 function openManage() {
   const d = document.getElementById('manage-urls');
@@ -114,71 +107,27 @@ ${setupHeader({ base })}
 <div class="card">
   <div class="card-header"><h2>Your personal Harvia MCP server URL</h2></div>
   <div class="card-body">
-    <p class="sc-lead">This URL allows using the Harvia MCP server with your MyHarvia account. Keep it private and treat it like a password.</p>
+    <p class="sc-lead">Paste this URL into apps that can&rsquo;t open a sign-in page. Anyone with it can use your saunas, so keep it private like a password.</p>
     <div id="url-box" class="url-box" data-url="${escapeHtml(mcpUrl)}" data-visible="0">••••••••••••••••••••••••••••••••••••••••</div>
     <div class="sc-actions">
       <button class="btn btn-primary btn-sm" onclick="copyText('${escapeHtml(mcpUrl)}',this)">Copy URL</button>
       <button id="url-toggle" class="btn btn-ghost btn-sm" onclick="toggleUrl()">Show URL</button>
       <a href="#manage-urls" onclick="openManage()" class="sc-link">Manage your URLs</a>
     </div>
-    <p class="hint sc-hint">URLs are valid for 1 year. You need to generate a new URL if you change your password.</p>
+    <p class="hint sc-hint">URLs stay valid for one year. If you change your MyHarvia password, generate a new URL.</p>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-header"><h2>Getting started with Harvia MCP server</h2></div>
+  <div class="card-header"><h2>Add it to your app</h2></div>
   <div class="card-body">
-
-    <details class="instruction" open>
-      <summary>Claude</summary>
-      <div class="instruction-body">
-        <div class="notice-beta">
-          <strong>Beta feature</strong> — Connectors in Claude.ai are currently in beta and subject to change.
-          <ul>
-            <li>Using account-specific URLs only available on <strong>personal accounts</strong>.</li>
-            <li>Free plan users can currently have <strong>one custom connector</strong> at a time.</li>
-          </ul>
-        </div>
-        <div class="step-row"><div class="step-dot">1</div><p>Open <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a> <span class="sc-muted">(These instructions are for the online version. Currently, it is not possible to set up Harvia MCP server in the desktop or mobile application. However, you will be able to use it through the applications after setup.)</span></p></div>
-        <div class="step-row"><div class="step-dot">2</div><p>Click <strong>Customize</strong> in the left sidebar</p></div>
-        <div class="step-row"><div class="step-dot">3</div><p>Select <strong>Connectors</strong></p></div>
-        <div class="step-row"><div class="step-dot">4</div><p>Press the <strong>+</strong> icon in the top right corner</p></div>
-        <div class="step-row"><div class="step-dot">5</div><p>Select <strong>Add custom connector</strong></p></div>
-        <div class="step-row"><div class="step-dot">6</div><p>Give the server a name (e.g. <strong>"Harvia"</strong>) and paste your URL from above</p></div>
-        <div class="step-row"><div class="step-dot">7</div><p><strong>Save</strong> — your Harvia devices are now available in Claude. You may need to start a new chat or restart Claude for the changes to take effect.</p></div>
-        <p class="sc-aside">You can edit the connector settings from the same menu to customize which commands require your permission before running.</p>
-        <p class="sc-aside">When you're done setting up, you can <a href="${escapeHtml(base + "/setup")}">log out here.</a></p>
-      </div>
-    </details>
-
-    <details class="instruction">
-      <summary>Claude Code</summary>
-      <div class="instruction-body">
-        <div class="tabs">
-          <div class="tab active" data-os="win" onclick="switchTab('win')">Windows</div>
-          <div class="tab" data-os="mac" onclick="switchTab('mac')">macOS</div>
-        </div>
-        <div class="tab-panel active" data-os="win">
-          <div class="step-row"><div class="step-dot">1</div><p>Open <strong>PowerShell</strong></p></div>
-          <div class="step-row"><div class="step-dot">2</div><p>Run this command:</p></div>
-          <div class="cmd-box">${escapeHtml(cmd)}</div>
-          <button class="btn btn-primary btn-sm" onclick="copyText('${escapeHtml(cmd)}',this)">Copy command</button>
-          <div class="step-row" style="margin-top:.9rem;"><div class="step-dot">3</div><p>Start a <strong>new Claude Code session</strong> — your Harvia devices will be available.</p></div>
-        </div>
-        <div class="tab-panel" data-os="mac">
-          <div class="step-row"><div class="step-dot">1</div><p>Open <strong>Terminal</strong></p></div>
-          <div class="step-row"><div class="step-dot">2</div><p>Run this command:</p></div>
-          <div class="cmd-box">${escapeHtml(cmd)}</div>
-          <button class="btn btn-primary btn-sm" onclick="copyText('${escapeHtml(cmd)}',this)">Copy command</button>
-          <div class="step-row" style="margin-top:.9rem;"><div class="step-dot">3</div><p>Start a <strong>new Claude Code session</strong> — your Harvia devices will be available.</p></div>
-        </div>
-        <div class="note">You can also add this server directly to Claude's MCP config JSON file under <code>mcpServers</code>.</div>
-        <p class="sc-aside">When you're done setting up, you can <a href="${escapeHtml(base + "/setup")}">log out here.</a></p>
-      </div>
-    </details>
-
-    <p class="more-soon sc-more">More instructions coming soon</p>
-
+    <div class="step-row"><div class="step-num">1</div><p>Click <strong>Copy URL</strong> above.</p></div>
+    <div class="step-row"><div class="step-num">2</div><p>In your AI app, add a remote (HTTP) MCP server named <strong>Harvia</strong> and paste the URL as the server URL. No sign-in is needed.</p></div>
+    <div class="step-row"><div class="step-num">3</div><p>Start a new chat and ask <strong>List my saunas</strong>.</p></div>
+    <p class="sc-aside">Using Claude Code? Run this command instead:</p>
+    <div class="cmd-box">${escapeHtml(cmd)}</div>
+    <button class="btn btn-primary btn-sm" onclick="copyText('${escapeHtml(cmd)}',this)">Copy command</button>
+    <p class="sc-aside">If your app can open a sign-in page, you don&rsquo;t need a personal URL. Follow <a href="${escapeHtml(base + "/setup")}">your app&rsquo;s setup guide</a> instead.</p>
   </div>
 </div>
 

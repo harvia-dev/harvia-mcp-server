@@ -35,13 +35,31 @@ function icon(id: string): string {
 // ------------------------------------------------------------------ shell
 
 const SETUP_CSS = `
+/* Brand warmth: a red glow behind the top of every setup page, on top of
+   the shared per-viewport glow from styles.ts. */
+body{
+  background-image:
+    radial-gradient(70% 520px at 50% 0%,rgba(237,28,36,.30) 0%,rgba(237,28,36,.10) 45%,rgba(237,28,36,0) 75%),
+    radial-gradient(75% 50% at 50% 34%,rgba(237,28,36,.18) 0%,rgba(237,28,36,.07) 44%,rgba(237,28,36,0) 76%);
+  background-repeat:no-repeat,repeat-y;
+  background-size:100% 900px,100% 100dvh;
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-family:var(--font-display);font-weight:700;
+  font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--harvia-red);
+}
+.eyebrow::before{content:'';width:18px;height:2px;background:var(--harvia-red);}
 .ic{font-size:.85em;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:var(--radius);padding:.05em .35em;color:var(--text);word-break:break-word;}
 
 /* ---- overview */
 .ov{width:100%;max-width:820px;}
 /* Hero, grid and FAQ share one centred column. */
-.ov h1{margin-bottom:.85rem;text-align:center;}
-.ov .subtitle{max-width:52ch;font-size:1rem;text-align:center;margin:0 auto;}
+.ov{text-align:center;}
+.ov .eyebrow{margin-bottom:1rem;}
+.ov h1{margin-bottom:.85rem;}
+.ov .subtitle{max-width:52ch;font-size:1rem;margin:0 auto;}
 /* Nine apps: a 3 x 3 grid at every width. Cards match Mobbin's picker,
    about 156 x 100 px. */
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;margin-top:2.25rem;}
@@ -49,21 +67,22 @@ const SETUP_CSS = `
   position:relative;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;
   min-height:100px;padding:.9rem .5rem;
-  background:var(--bg-1);border:1px solid var(--line);border-radius:10px;
+  background:linear-gradient(180deg,rgba(237,28,36,.09),rgba(237,28,36,.02)) var(--bg-1);
+  border:1px solid rgba(237,28,36,.2);border-radius:10px;
   color:var(--text);text-decoration:none;text-align:center;
-  transition:border-color .15s,background-color .15s;
+  transition:border-color .15s,background-color .15s,box-shadow .15s;
 }
-.card-app:hover{border-color:var(--line-strong);background:var(--bg-2);color:var(--text);}
+.card-app:hover{border-color:var(--harvia-red);background:rgba(237,28,36,.16);color:var(--text);box-shadow:0 8px 28px -12px rgba(237,28,36,.55);}
 .card-app:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;}
 .card-app svg{width:20px;height:20px;}
 .card-app .name{font-family:var(--font-body);font-weight:500;font-size:.875rem;line-height:1.25;}
 /* ---- FAQ */
-.faq{margin-top:5rem;}
+.faq{margin-top:5rem;text-align:left;}
 .faq>h2{font-size:clamp(1.5rem,3.5vw,2.2rem);letter-spacing:-.02em;text-align:center;margin-bottom:2.25rem;}
 .faq details{background:var(--bg-1);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background-color .15s;scroll-margin-top:calc(var(--header-h) + 16px);}
 .faq details+details{margin-top:.75rem;}
 .faq details:hover,.faq details[open]{border-color:var(--line-strong);}
-.faq details[open]{background:var(--bg-2);}
+.faq details[open]{background:var(--bg-2);border-color:rgba(237,28,36,.55);box-shadow:inset 3px 0 0 var(--harvia-red);}
 .faq summary{
   list-style:none;cursor:pointer;
   display:flex;align-items:center;justify-content:space-between;gap:1rem;
@@ -73,7 +92,7 @@ const SETUP_CSS = `
 .faq summary::-webkit-details-marker{display:none;}
 .faq summary:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;border-radius:12px;}
 .faq summary svg{width:18px;height:18px;flex-shrink:0;color:var(--text-muted);transition:transform .2s;}
-.faq details[open] summary svg{transform:rotate(180deg);}
+.faq details[open] summary svg{transform:rotate(180deg);color:var(--harvia-red);}
 .faq .a{padding:0 1.35rem 1.25rem;}
 .faq .a p,.faq .a li{font-size:.92rem;color:var(--text-muted);line-height:1.65;}
 .faq .a p+p,.faq .a p+ul,.faq .a ul+p{margin-top:.6rem;}
@@ -100,25 +119,26 @@ main.docs{align-items:stretch;}
 }
 .side a svg{width:15px;height:15px;flex-shrink:0;opacity:.8;}
 .side a:hover{background:rgba(255,255,255,.05);color:var(--text);}
-.side a[aria-current="page"]{background:rgba(255,255,255,.08);color:var(--text);font-weight:500;}
-.side a[aria-current="page"] svg{opacity:1;}
+.side a[aria-current="page"]{background:rgba(237,28,36,.14);color:var(--text);font-weight:500;box-shadow:inset 2px 0 0 var(--harvia-red);}
+.side a[aria-current="page"] svg{opacity:1;color:var(--harvia-red);}
 
 .doc{max-width:700px;min-width:0;}
 .back{display:none;align-items:center;gap:.4rem;font-size:.85rem;color:var(--text-muted) !important;text-decoration:none !important;margin-bottom:1.5rem;}
 .back:hover{color:var(--text) !important;}
 .doc-title{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;}
-.doc-icon{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex-shrink:0;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;}
+.doc-icon{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex-shrink:0;background:var(--harvia-red);color:var(--natural-white);border-radius:12px;box-shadow:0 10px 30px -10px rgba(237,28,36,.7);}
 .doc-icon svg{width:26px;height:26px;}
 .doc h1{font-size:clamp(1.6rem,3.5vw,2.2rem);}
 .doc-where{font-size:.8rem;color:var(--text-dim);margin-top:.3rem;}
 .doc .intro{font-size:1rem;color:var(--text-muted);line-height:1.65;}
-.doc h2{font-size:1.2rem;letter-spacing:-.01em;margin:2.75rem 0 1rem;padding-top:1.75rem;border-top:1px solid var(--line);scroll-margin-top:calc(var(--header-h) + 16px);}
+.doc h2{position:relative;font-size:1.2rem;letter-spacing:-.01em;margin:2.75rem 0 1rem;padding-top:1.75rem;border-top:1px solid var(--line);scroll-margin-top:calc(var(--header-h) + 16px);}
+.doc h2::before{content:'';position:absolute;top:-1px;left:0;width:32px;height:2px;background:var(--harvia-red);}
 .doc h3{font-family:var(--font-body);font-weight:600;font-size:.95rem;margin:1.5rem 0 .4rem;}
 .doc p,.doc .p{font-size:.92rem;color:var(--text-muted);line-height:1.65;}
 .doc strong{color:var(--text);}
 .doc a{color:var(--text);text-decoration:underline;text-underline-offset:2px;}
 .doc a:hover{color:var(--harvia-red);}
-.callout{margin-top:1.5rem;background:rgba(255,255,255,.04);border:1px solid var(--line);border-left:3px solid var(--harvia-orange);border-radius:var(--radius);padding:.9rem 1.1rem;}
+.callout{margin-top:1.5rem;background:rgba(237,28,36,.08);border:1px solid rgba(237,28,36,.3);border-left:3px solid var(--harvia-red);border-radius:var(--radius);padding:.9rem 1.1rem;}
 .callout .cl-label{font-family:var(--font-display);font-weight:700;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:.4rem;}
 .callout ul{list-style:none;}
 .callout li{font-size:.875rem;color:var(--text-muted);line-height:1.6;padding-left:1rem;position:relative;}
@@ -140,7 +160,10 @@ main.docs{align-items:stretch;}
 
 .cb{display:flex;align-items:flex-start;gap:.5rem;background:#000;border:1px solid var(--line);border-radius:8px;padding:.6rem .6rem .6rem .95rem;margin:.6rem 0 0;}
 .cb code{flex:1;min-width:0;font-size:.82rem;line-height:1.55;color:var(--text);white-space:pre-wrap;word-break:break-all;padding-top:.15rem;}
-.cb .copy-btn{padding:.4rem .65rem;}
+/* Copy is the main action on these pages, so it gets the brand red. */
+.cb .copy-btn{padding:.4rem .7rem;background:var(--harvia-red);border-color:var(--harvia-red);color:var(--natural-white);}
+.cb .copy-btn:hover{background:var(--deep-red);border-color:var(--deep-red);color:var(--natural-white);}
+.cb .copy-btn.ok{background:transparent;border-color:var(--harvia-red);color:var(--harvia-red);}
 .cb.prompt-cb code{font-family:var(--font-body);font-size:.92rem;}
 
 .pager{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:3.5rem;padding-top:1.75rem;border-top:1px solid var(--line);}
@@ -279,8 +302,9 @@ function renderOverview(base: string): Response {
     "Set up the Harvia MCP server in Claude, ChatGPT, Gemini and other AI apps, and sign in with your MyHarvia account.",
     "",
     `<div class="ov">
+    <p class="eyebrow">Harvia MCP server</p>
     <h1>Connect Harvia to your AI&nbsp;assistant</h1>
-    <p class="subtitle">Check and control your sauna by chatting with AI. Choose your app for step-by-step setup. You'll sign in with your MyHarvia account.</p>
+    <p class="subtitle">Check and control your sauna by chatting with AI. Choose your app to get started. All you need is your MyHarvia account.</p>
     <nav class="grid" aria-label="AI apps">${cards}</nav>
     <section class="faq" id="faq" aria-labelledby="faq-h">
       <h2 id="faq-h">Frequently asked questions</h2>
