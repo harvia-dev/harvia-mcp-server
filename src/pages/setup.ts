@@ -5,10 +5,10 @@ import { createManageSession, createMcpSession } from "../session.js";
 import { loginWithCredentials } from "../auth.js";
 import { renderSetupSuccess } from "./success.js";
 import { BRAND_ICONS } from "../icons.js";
-import { CLIENTS, TOPICS, PROMPTS, EXAMPLE_PROMPT, Client, Topic, b } from "./setup-content.js";
+import { CLIENTS, FAQ, PROMPTS, EXAMPLE_PROMPT, MOVED_TO_FAQ, PERSONAL_URL, Client, Topic, b } from "./setup-content.js";
 
-// The setup docs: an overview grid at /setup and one page per AI app or help
-// topic at /setup/<slug>. Content is in setup-content.ts.
+// The setup docs: an app grid and FAQ at /setup, one page per AI app at
+// /setup/<app>, and the personal URL form at /setup/personal-url. Content is in setup-content.ts.
 
 // --------------------------------------------------------------- helpers
 
@@ -39,26 +39,48 @@ const SETUP_CSS = `
 
 /* ---- overview */
 .ov{width:100%;max-width:820px;}
-.ov h1{margin-bottom:.85rem;}
-.ov .subtitle{max-width:52ch;font-size:1rem;}
-/* Nine apps: a 3 x 3 grid at every width. */
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2.5rem;}
+/* Hero, grid and FAQ share one centred column. */
+.ov h1{margin-bottom:.85rem;text-align:center;}
+.ov .subtitle{max-width:52ch;font-size:1rem;text-align:center;margin:0 auto;}
+/* Nine apps: a 3 x 3 grid at every width. Cards match Mobbin's picker,
+   about 156 x 100 px. */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;margin-top:2.25rem;}
 .card-app{
   position:relative;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;
-  min-height:170px;padding:1.25rem .75rem;
-  background:var(--bg-1);border:1px solid var(--line);border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;
+  min-height:100px;padding:.9rem .5rem;
+  background:var(--bg-1);border:1px solid var(--line);border-radius:10px;
   color:var(--text);text-decoration:none;text-align:center;
   transition:border-color .15s,background-color .15s;
 }
 .card-app:hover{border-color:var(--line-strong);background:var(--bg-2);color:var(--text);}
 .card-app:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;}
-.card-app svg{width:30px;height:30px;}
-.card-app .name{font-family:var(--font-body);font-weight:500;font-size:1rem;line-height:1.25;}
-.ov-help{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.5rem;}
-.ov-help span{font-size:.8rem;color:var(--text-dim);}
-.ov-help a{font-size:.875rem;color:var(--text-muted);text-decoration:none;}
-.ov-help a:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px;}
+.card-app svg{width:20px;height:20px;}
+.card-app .name{font-family:var(--font-body);font-weight:500;font-size:.875rem;line-height:1.25;}
+/* ---- FAQ */
+.faq{margin-top:5rem;}
+.faq>h2{font-size:clamp(1.5rem,3.5vw,2.2rem);letter-spacing:-.02em;text-align:center;margin-bottom:2.25rem;}
+.faq details{background:var(--bg-1);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,background-color .15s;scroll-margin-top:calc(var(--header-h) + 16px);}
+.faq details+details{margin-top:.75rem;}
+.faq details:hover,.faq details[open]{border-color:var(--line-strong);}
+.faq details[open]{background:var(--bg-2);}
+.faq summary{
+  list-style:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:1.15rem 1.35rem;
+  font-weight:500;font-size:1rem;line-height:1.4;color:var(--text);
+}
+.faq summary::-webkit-details-marker{display:none;}
+.faq summary:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;border-radius:12px;}
+.faq summary svg{width:18px;height:18px;flex-shrink:0;color:var(--text-muted);transition:transform .2s;}
+.faq details[open] summary svg{transform:rotate(180deg);}
+.faq .a{padding:0 1.35rem 1.25rem;}
+.faq .a p,.faq .a li{font-size:.92rem;color:var(--text-muted);line-height:1.65;}
+.faq .a p+p,.faq .a p+ul,.faq .a ul+p{margin-top:.6rem;}
+.faq .a ul{margin-left:1.15rem;}
+.faq .a li+li{margin-top:.3rem;}
+.faq .a a{color:var(--text);text-decoration:underline;text-underline-offset:2px;}
+.faq .a a:hover{color:var(--harvia-red);}
 
 /* ---- docs layout */
 main.docs{align-items:stretch;}
@@ -128,12 +150,8 @@ main.docs{align-items:stretch;}
 .pager .nm{font-size:.9rem;color:var(--text);font-weight:500;}
 .doc .pager .next{text-align:right;align-items:flex-end;grid-column:2;}
 
-/* ---- topic bits */
-.cando{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1.5rem;}
-.cando div{background:var(--bg-1);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem;}
-.cando h3{margin:0 0 .35rem;}
-.doc .cando p{font-size:.85rem;}
-.prompts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;}
+/* ---- copyable prompts */
+.prompts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;}
 .prompt{
   font-family:var(--font-body);font-size:.875rem;color:var(--text);
   background:var(--bg-1);border:1px solid var(--line-strong);border-radius:8px;
@@ -142,8 +160,6 @@ main.docs{align-items:stretch;}
 .prompt:hover{border-color:var(--text-muted);background:var(--bg-2);}
 .prompt.ok{border-color:var(--harvia-red);}
 .prompt:focus-visible{outline:2px solid var(--harvia-red);outline-offset:2px;}
-.doc .dc-list h3 a{text-decoration:none;}
-.doc .dc-list h3 a:hover{text-decoration:underline;}
 
 /* ---- personal URL form */
 .alt-card{margin-top:1.75rem;background:var(--bg-1);border:1px solid var(--line);border-radius:8px;padding:1.4rem;}
@@ -160,11 +176,13 @@ main.docs{align-items:stretch;}
   .back{display:inline-flex;}
 }
 @media (max-width:560px){
-  .grid{gap:.5rem;margin-top:2rem;}
-  .card-app{min-height:108px;gap:.65rem;padding:1rem .35rem;border-radius:10px;}
-  .card-app svg{width:24px;height:24px;}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:2rem;}
+  .card-app{min-height:92px;padding:.8rem .35rem;}
   .card-app .name{font-size:.8rem;}
-  .cando{grid-template-columns:1fr;}
+  .faq{margin-top:3.5rem;}
+  .faq>h2{margin-bottom:1.5rem;}
+  .faq summary{padding:1rem 1.1rem;font-size:.95rem;}
+  .faq .a{padding:0 1.1rem 1.1rem;}
   .doc h2{margin-top:2.25rem;padding-top:1.5rem;}
   .alt-card{padding:1.15rem 1rem;}
   .pager{grid-template-columns:1fr;}
@@ -205,6 +223,16 @@ const SETUP_SCRIPT = `<script>
     }
     flash(btn);
   });
+
+  // /setup#faq-<id> opens that answer.
+  function openFromHash() {
+    var id = location.hash.slice(1);
+    if (id.indexOf('faq-') !== 0) return;
+    var d = document.getElementById(id);
+    if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'start' }); }
+  }
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
 })();
 </script>`;
 
@@ -240,7 +268,12 @@ function renderOverview(base: string): Response {
       ${icon(cl.id)}
       <span class="name">${escapeHtml(cl.name)}</span>
     </a>`).join("");
-  const help = TOPICS.map(t => `<a href="${pageUrl(base, t.id)}">${escapeHtml(t.name)}</a>`).join("");
+  const chevron = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+  const prompts = PROMPTS.map(p => `<button type="button" class="prompt" data-copy="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join("");
+  const faq = FAQ.map(f => `<details id="faq-${f.id}">
+      <summary>${escapeHtml(f.q)}${chevron}</summary>
+      <div class="a">${f.a.replace("{{prompts}}", prompts)}</div>
+    </details>`).join("");
   return shell(base,
     "Connect Harvia to your AI assistant — Harvia MCP server",
     "Set up the Harvia MCP server in Claude, ChatGPT, Gemini and other AI apps, and sign in with your MyHarvia account.",
@@ -249,7 +282,10 @@ function renderOverview(base: string): Response {
     <h1>Connect Harvia to your AI&nbsp;assistant</h1>
     <p class="subtitle">Check and control your sauna by chatting with AI. Choose your app for step-by-step setup. You'll sign in with your MyHarvia account.</p>
     <nav class="grid" aria-label="AI apps">${cards}</nav>
-    <div class="ov-help"><span>Help</span>${help}</div>
+    <section class="faq" id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Frequently asked questions</h2>
+      ${expand(faq, base)}
+    </section>
   </div>`);
 }
 
@@ -259,8 +295,10 @@ type Page = { kind: "client"; item: Client } | { kind: "topic"; item: Topic };
 
 const PAGES: Page[] = [
   ...CLIENTS.map(item => ({ kind: "client" as const, item })),
-  ...TOPICS.map(item => ({ kind: "topic" as const, item })),
+  { kind: "topic", item: PERSONAL_URL },
 ];
+
+const faqUrl = (base: string, id = "") => `${base}/setup#faq${id ? `-${id}` : ""}`;
 
 function sidebar(base: string, active: string): string {
   const link = (slug: string, label: string, ico = "") =>
@@ -268,7 +306,7 @@ function sidebar(base: string, active: string): string {
   return `<aside class="side" aria-label="Setup guide">
     <div class="side-group">${link("", "Overview")}</div>
     <div class="side-group"><p class="side-label">Apps</p>${CLIENTS.map(cl => link(cl.id, cl.name, icon(cl.id))).join("")}</div>
-    <div class="side-group"><p class="side-label">Help</p>${TOPICS.map(t => link(t.id, t.name)).join("")}</div>
+    <div class="side-group"><p class="side-label">Help</p><a href="${faqUrl(base)}"><span>FAQ</span></a>${link(PERSONAL_URL.id, PERSONAL_URL.name)}</div>
   </aside>`;
 }
 
@@ -308,12 +346,12 @@ function renderClient(base: string, cl: Client): Response {
        <p>${cl.usage}</p>
        <div class="cb prompt-cb"><code>${escapeHtml(EXAMPLE_PROMPT)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(EXAMPLE_PROMPT)}" aria-label="Copy">Copy</button></div>
        ${cl.usageNote ? `<p class="tip">${cl.usageNote}</p>` : ""}
-       <p class="tip">More ideas: <a href="${pageUrl(base, "features")}">What it can do</a>.</p>`
+       <p class="tip">More ideas: <a href="${faqUrl(base, "what-can-it-do")}">What can I ask the AI to do?</a></p>`
     : "";
   const trouble = cl.troubleshooting?.length
     ? `<h2 id="troubleshooting">Troubleshooting</h2>
        ${cl.troubleshooting.map(t => `<h3>${t.q}</h3><div class="p">${t.a}</div>`).join("")}
-       <p class="tip">Still stuck? See <a href="${pageUrl(base, "troubleshooting")}">all troubleshooting tips</a>.</p>`
+       <p class="tip">Still stuck? See the <a href="${faqUrl(base)}">FAQ</a>.</p>`
     : "";
   const disconnect = cl.disconnect ? `<h2 id="disconnect">Disconnect</h2><div class="p">${cl.disconnect}</div>` : "";
 
@@ -333,14 +371,8 @@ function renderClient(base: string, cl: Client): Response {
     `How to connect the Harvia MCP server to ${cl.name}.`, expand(content, base));
 }
 
-function renderTopic(base: string, t: Topic, hasError: boolean): Response {
-  let body = (t.body ?? "")
-    .replace("{{prompts}}", PROMPTS.map(p => `<button type="button" class="prompt" data-copy="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join(""))
-    .replace("{{disconnect-list}}", `<div class="dc-list">${CLIENTS.filter(cl => cl.disconnect).map(cl =>
-      `<h3><a href="${pageUrl(base, cl.id)}#disconnect">${escapeHtml(cl.name)}</a></h3><div class="p">${cl.disconnect}</div>`).join("")}</div>`);
-
-  if (t.id === "personal-url") {
-    body = `
+function renderPersonalUrl(base: string, t: Topic, hasError: boolean): Response {
+  const body = `
       <div class="alt-card">
         <p class="warn">Keep it private: anyone with the URL can use your saunas. It stays valid for one year, and you can revoke it here at any time.</p>
         <form method="POST" action="${escapeHtml(base + "/setup")}">
@@ -357,7 +389,6 @@ function renderTopic(base: string, t: Topic, hasError: boolean): Response {
       </div>
       <h3>Revoking a personal URL</h3>
       <p>Sign in above. The next page lists all your personal URLs, each with a ${b("Revoke")} button.</p>`;
-  }
 
   const content = `<h1>${escapeHtml(t.name)}</h1><p class="intro" style="margin-top:1rem">${t.intro}</p>${body}`;
   return docShell(base, t.id, t.name, t.intro.replace(/<[^>]+>/g, ""), expand(content, base));
@@ -397,13 +428,14 @@ export async function handleSetupPage(request: Request, env: Env): Promise<Respo
   return renderOverview(base);
 }
 
-/** GET /setup/<slug>: one app's setup guide or a help topic. */
+/** GET /setup/<slug>: one app's setup guide, or the personal URL page. */
 export function handleSetupDoc(request: Request, slug: string): Response {
   const base = getPublicBase(request);
+  if (MOVED_TO_FAQ[slug]) return Response.redirect(faqUrl(base, MOVED_TO_FAQ[slug]), 302);
   const page = PAGES.find(p => p.item.id === slug);
   if (!page) return Response.redirect(pageUrl(base, ""), 302);
   if (page.kind === "client") return renderClient(base, page.item);
-  return renderTopic(base, page.item, new URL(request.url).searchParams.has("error"));
+  return renderPersonalUrl(base, page.item, new URL(request.url).searchParams.has("error"));
 }
 
 export async function handleSetupSubmit(request: Request, env: Env): Promise<Response> {

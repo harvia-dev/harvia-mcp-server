@@ -1,4 +1,4 @@
-// Copy for the setup docs: one entry per AI app, plus the help topics.
+// Copy for the setup docs: one entry per AI app, the FAQ and the personal URL page.
 // Rendering lives in setup.ts; this file is only words and commands.
 
 import { escapeHtml } from "../utils.js";
@@ -238,71 +238,119 @@ export const CLIENTS: Client[] = [
   },
 ];
 
-// ------------------------------------------------------------------ topics
+// --------------------------------------------------------------------- FAQ
+
+export interface FaqItem {
+  /** Anchor: /setup#faq-<id>. App pages link to some of these. */
+  id: string;
+  q: string;
+  a: string;
+}
+
+export const PROMPTS = ["List my saunas", "Is my sauna warm?", "Show yesterday's sauna sessions", "Start my sauna"];
+
+/** Shown as an accordion on the overview page, in this order. */
+export const FAQ: FaqItem[] = [
+  {
+    id: "what-is-it",
+    q: "What is the Harvia MCP server?",
+    a: `<p>It connects your MyHarvia account to AI apps such as Claude, ChatGPT and Gemini, so you can check and control your sauna by chatting. MCP (Model Context Protocol) is the open standard these apps use to connect to other services.</p>`,
+  },
+  {
+    id: "what-can-it-do",
+    q: "What can I ask the AI to do?",
+    a: `<p>The AI can use your saunas the same way the MyHarvia app does:</p>
+      <ul>
+        <li>${b("Read")} your saunas, their current state and temperature, measurements, past sauna sessions and events.</li>
+        <li>${b("Control")} the sauna: start or stop it, and switch lights, fan and other features.</li>
+      </ul>
+      <p>Try one of these. Tap to copy:</p>
+      <div class="prompts">{{prompts}}</div>`,
+  },
+  {
+    id: "free",
+    q: "Is it free?",
+    a: `<p>Yes. The Harvia MCP server costs nothing; you only need a MyHarvia account. Some AI apps limit custom connectors on their free plans. Check the notes on your app's page.</p>`,
+  },
+  {
+    id: "which-apps",
+    q: "Which apps work with Harvia?",
+    a: `<p>Every app listed above. Any other app that supports remote MCP servers over Streamable HTTP with OAuth sign-in should work too. See ${LINK("other", "Other apps")}.</p>`,
+  },
+  {
+    id: "account",
+    q: "Which account do I sign in with?",
+    a: `<p>Your MyHarvia account: the same email and password as in the MyHarvia app. Your sauna must already be added to that account. You can reset a forgotten password in the MyHarvia app or the Harvia Web Portal.</p>`,
+  },
+  {
+    id: "phone",
+    q: "Can I use it on my phone?",
+    a: `<p>Yes. Do the one-time setup in a web browser (ChatGPT and Gemini need a computer for it). After that, Harvia works in the Claude, ChatGPT and Gemini mobile apps with the same account.</p>`,
+  },
+  {
+    id: "confirm",
+    q: "Will the AI start my sauna without asking?",
+    a: `<p>Most AI apps ask you to confirm before a command is sent, and some let you choose to always allow it. Commands go through the same MyHarvia cloud as the MyHarvia app.</p>`,
+  },
+  {
+    id: "password",
+    q: "Does the AI app see my password or my data?",
+    a: `<p>It never sees your password. You sign in on Harvia's own sign-in page, and the AI app only receives an access token.</p>
+      <p>The app can reach only the saunas on the account you signed in with. It receives the device data its requests return and handles it under its own privacy terms. See the <a href="https://www.harvia.com/en/privacy-notice/" target="_blank" rel="noopener">Harvia privacy notice</a>.</p>`,
+  },
+  {
+    id: "not-used",
+    q: "The AI doesn't use Harvia. What should I do?",
+    a: `<p>Start a new chat. If that doesn't help, restart the app.</p>
+      <ul>
+        <li>${b("Claude:")} click ${b("+")} below the message box, open ${b("Connectors")} and switch ${b("Harvia")} on.</li>
+        <li>${b("ChatGPT and Gemini:")} type ${b("@")} and choose ${b("Harvia")} before your question.</li>
+      </ul>`,
+  },
+  {
+    id: "sign-in-again",
+    q: `It says "unauthorized" or asks me to sign in again.`,
+    a: `<p>Your sign-in has expired. Connect again and sign in with your MyHarvia account. In a terminal app, run ${c("/mcp")} and choose ${b("Authenticate")}. Your app's page has the exact steps under Troubleshooting.</p>`,
+  },
+  {
+    id: "no-sauna",
+    q: "It doesn't find my sauna.",
+    a: `<p>Make sure the sauna is added to the MyHarvia account you signed in with. Check it in the MyHarvia app.</p>`,
+  },
+  {
+    id: "disconnect",
+    q: "How do I disconnect?",
+    a: `<p>Remove Harvia in the AI app. Each app's page shows how, under Disconnect.</p>
+      <p>Personal URLs: sign in on the ${LINK("personal-url", "Personal URL")} page. The next page lists your URLs, each with a ${b("Revoke")} button.</p>`,
+  },
+  {
+    id: "no-sign-in",
+    q: "My app can't open a sign-in page.",
+    a: `<p>Use a ${LINK("personal-url", "personal URL")} instead. It has your access built in, so the app doesn't need to sign in.</p>`,
+  },
+];
+
+/**
+ * Help pages that used to exist at /setup/<slug>, now FAQ answers.
+ * Kept so old links land on the right question.
+ */
+export const MOVED_TO_FAQ: Record<string, string> = {
+  features: "what-can-it-do",
+  troubleshooting: "not-used",
+  disconnect: "disconnect",
+  privacy: "password",
+};
+
+// ------------------------------------------------------------- personal URL
 
 export interface Topic {
   id: string;
   name: string;
   intro: string;
-  /** Body HTML; the personal URL page builds its own (it has a form). */
-  body?: string;
 }
 
-export const PROMPTS = ["List my saunas", "Is my sauna warm?", "Show yesterday's sauna sessions", "Start my sauna"];
-
-export const TOPICS: Topic[] = [
-  {
-    id: "features",
-    name: "What it can do",
-    intro: `The AI app can use your saunas the same way the MyHarvia app does, for the devices on your account.`,
-    body: `
-      <div class="cando">
-        <div><h3>Read</h3><p>Your saunas, their current state and temperature, measurements, past sauna sessions and events.</p></div>
-        <div><h3>Control</h3><p>Start or stop the sauna and switch lights, fan and other features. Most AI apps ask you to confirm before a command is sent.</p></div>
-      </div>
-      <h2>Try asking</h2>
-      <p>Tap a prompt to copy it.</p>
-      <div class="prompts">{{prompts}}</div>`,
-  },
-  {
-    id: "troubleshooting",
-    name: "Troubleshooting",
-    intro: `Quick fixes for the most common problems. Each app's page has app-specific tips too.`,
-    body: `
-      <h3>The AI doesn't use Harvia</h3>
-      <p>Start a new chat. If that doesn't help, restart the app. In Claude, switch Harvia on under ${b("+ → Connectors")}. In ChatGPT and Gemini, type ${b("@")} and choose ${b("Harvia")}.</p>
-      <h3>It says "unauthorized" or asks me to sign in again</h3>
-      <p>Your sign-in has expired. Connect again and sign in with your MyHarvia account. In a terminal app, run ${c("/mcp")} and choose ${b("Authenticate")}.</p>
-      <h3>I can't sign in</h3>
-      <p>Use the same email and password as in the MyHarvia app. You can reset a forgotten password in the MyHarvia app or the Harvia Web Portal.</p>
-      <h3>It doesn't find my sauna</h3>
-      <p>Make sure the sauna is added to the MyHarvia account you signed in with. Check it in the MyHarvia app.</p>
-      <h3>My app isn't listed</h3>
-      <p>Try the steps for ${LINK("other", "Other apps")}. If your app can't open a sign-in page, use a ${LINK("personal-url", "personal URL")}.</p>`,
-  },
-  {
-    id: "disconnect",
-    name: "Disconnect",
-    intro: `Remove Harvia in the AI app to stop it using your saunas.`,
-    body: `{{disconnect-list}}
-      <h3>Personal URLs</h3>
-      <p>Sign in on the ${LINK("personal-url", "Personal URL")} page. The next page lists your personal URLs, each with a ${b("Revoke")} button.</p>`,
-  },
-  {
-    id: "privacy",
-    name: "Privacy",
-    intro: `How your account and sauna data are handled when you connect an AI app.`,
-    body: `
-      <h3>Does the AI app see my password?</h3>
-      <p>No. You sign in on Harvia's own sign-in page, and the AI app only receives an access token.</p>
-      <h3>What does the AI app get access to?</h3>
-      <p>Only the saunas on the MyHarvia account you signed in with. The app receives the device data its requests return and handles it under its own privacy terms.</p>
-      <h3>Where can I read more?</h3>
-      <p>See the ${ext("https://www.harvia.com/en/privacy-notice/", "Harvia privacy notice")}.</p>`,
-  },
-  {
-    id: "personal-url",
-    name: "Personal URL",
-    intro: `For apps that can't open a sign-in page. Sign in here to get a URL with your access built in, then paste it into your app as the server URL.`,
-  },
-];
+export const PERSONAL_URL: Topic = {
+  id: "personal-url",
+  name: "Personal URL",
+  intro: `For apps that can't open a sign-in page. Sign in here to get a URL with your access built in, then paste it into your app as the server URL.`,
+};
