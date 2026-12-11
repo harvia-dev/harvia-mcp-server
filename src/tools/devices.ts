@@ -141,7 +141,12 @@ export const deviceTools: Tool[] = [
       "Send a command to a device. Use SAUNA to start or stop a sauna session (the primary command for 'heat up the sauna', 'turn on the sauna', etc.). HEATER controls only the heating element directly and should not be used for general sauna start/stop. Other commands: STEAMER (steam generator), LIGHTS, FAN, VAPORIZER, IR_HEATER, AFTER_HEATER, EXT_SWITCH, ADJUST_DURATION, REMAINING_TIME, RESTART, UPDATE, TRACE_LOG. " +
       "The command goes to a sauna in the signed-in user's own MyHarvia account and is the same remote start that the MyHarvia app offers. " +
       "The sauna's control unit has built-in safety systems (such as a safety sensor, overheat protection and, depending on the model, a door switch); if one of them blocks heating, the device rejects the command and the reason is returned in failureReason. " +
-      "When the user asks to start the sauna, confirm once (for example \"Start the sauna now?\") and then send the SAUNA command.",
+      "When the user asks to start the sauna, confirm once (for example \"Start the sauna now?\") and then send the SAUNA command. " +
+      "Parameters: SAUNA, HEATER, STEAMER, LIGHTS, FAN, IR_HEATER, AFTER_HEATER and EXT_SWITCH need params {\"on\": 1} to turn on or {\"on\": 0} to turn off; without it the device answers unknownError. " +
+      "EXT_SWITCH on EOS units also takes an \"index\". ADJUST_DURATION and REMAINING_TIME need params {\"minutes\": <number>}. " +
+      "Use subId \"C1\" for the primary sauna, the same id as get_device_state's shadowName. " +
+      "Example: start the sauna = { deviceId, commandType: \"SAUNA\", subId: \"C1\", params: { \"on\": 1 } }; stop it = the same with { \"on\": 0 }. " +
+      "After a command, read get_device_state (shadowName C1) a few seconds later to confirm: heater.on and saunaStatus change once the device has acted.",
     inputSchema: {
       type: "object",
       properties: {
@@ -166,8 +171,17 @@ export const deviceTools: Tool[] = [
           ],
           description: "Command type",
         },
-        subId: { type: "string", description: "Sub-device identifier (e.g. for multi-zone systems)" },
-        params: { type: "object", description: "Optional command parameters" },
+        subId: { type: "string", description: "Sauna/zone id. Use \"C1\" for the primary sauna." },
+        params: {
+          type: "object",
+          description:
+            "Command parameters. On/off commands (SAUNA, HEATER, STEAMER, LIGHTS, FAN, IR_HEATER, AFTER_HEATER, EXT_SWITCH): {\"on\": 1} or {\"on\": 0}. ADJUST_DURATION / REMAINING_TIME: {\"minutes\": number}.",
+          properties: {
+            on: { type: "integer", enum: [0, 1], description: "1 = turn on, 0 = turn off" },
+            minutes: { type: "integer", description: "Minutes, for ADJUST_DURATION and REMAINING_TIME" },
+            index: { type: "integer", description: "Switch index, for EXT_SWITCH on EOS units" },
+          },
+        },
       },
       required: ["deviceId", "commandType"],
     },
@@ -402,7 +416,26 @@ export async function handleDeviceTool(
     }
 
     case "send_device_command": {
-      const { deviceId, commandType, subId, params } = args as any;
+      const { deviceId, commandType, subId } = args as any;
+      let params = (args as any).params;
+      if (typeof params === "string") {
+        try { params = JSON.parse(params); } catch { /* leave as is; validated below */ }
+      }
+      if (params && params.on !== undefined) {
+        const on = params.on;
+        if (on === true || on === "1" || on === "on") params = { ...params, on: 1 };
+        else if (on === false || on === "0" || on === "off") params = { ...params, on: 0 };
+      }
+      const onOffCommands = ["SAUNA", "HEATER", "STEAMER", "LIGHTS", "FAN", "IR_HEATER", "AFTER_HEATER", "EXT_SWITCH"];
+      if (onOffCommands.includes(commandType) && (params?.on !== 0 && params?.on !== 1)) {
+        throw new Error(
+          `${commandType} needs params {"on": 1} to turn on or {"on": 0} to turn off (and subId "C1" for the primary sauna). Send the command again with params.`
+        );
+      }
+      const minuteCommands = ["ADJUST_DURATION", "REMAINING_TIME"];
+      if (minuteCommands.includes(commandType) && typeof params?.minutes !== "number") {
+        throw new Error(`${commandType} needs params {"minutes": <number>}. Send the command again with params.`);
+      }
       const data = await g(
         `mutation SendCommand($deviceId: ID!, $command: Command!, $subId: String, $params: AWSJSON) {
           devicesCommandsSend(deviceId: $deviceId, command: $command, subId: $subId, params: $params) {
