@@ -1,4 +1,4 @@
-import { HARVIA_LOGO } from "./assets.js";
+import { HARVIA_LABS_LOGO, HARVIA_LOGO } from "./assets.js";
 import { STYLESHEET } from "./styles.js";
 
 export const BRAND_FONTS = `<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Noto+Sans:wght@300;400;500&display=swap" rel="stylesheet">`;
@@ -26,8 +26,7 @@ export function setupHeader(opts?: { logoutToken?: string; base?: string }): str
     ? `<a class="btn btn-ghost btn-sm header-action" href="${opts.base}/setup">Log out</a>`
     : "";
   return `<header class="site-header">
-  <span class="logo-crop"><img src="${HARVIA_LOGO}" alt="Harvia" class="logo"></span>
-  <span class="header-title">MCP server setup</span>
+  <a href="https://www.harvialabs.com/" class="logo-link" aria-label="Harvia Labs home"><img src="${HARVIA_LABS_LOGO}" alt="Harvia Labs" class="logo"></a>
   ${logoutBtn}
 </header>
 <script>addEventListener('scroll',function(){document.querySelector('.site-header').classList.toggle('is-scrolled',window.scrollY>20);},{passive:true});</script>`;

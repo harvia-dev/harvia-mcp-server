@@ -57,23 +57,41 @@ export const STYLESHEET = `
 
 html{scroll-padding-top:var(--header-h);}
 
-/* The warmth zone tiles once per viewport height and fades to fully
-   transparent at each tile edge, so the repeat seam is invisible. */
 body{
   font-family:var(--font-body);
   font-weight:400;
   color:var(--text);
-  background-color:var(--bg-0);
-  background-image:radial-gradient(75% 50% at 50% 34%,
-    rgba(237,28,36,.18) 0%,
-    rgba(237,28,36,.07) 44%,
-    rgba(237,28,36,0) 76%);
-  background-repeat:repeat-y;
-  background-size:100% 100dvh;
+  /* Just the flat base here; the halo is a fixed layer, see body::before. */
+  background:var(--bg-0);
   min-height:100vh;
   display:flex;
   flex-direction:column;
   -webkit-font-smoothing:antialiased;
+}
+
+/* The same background as the harvialabs.com home page: one fixed red halo,
+   low-left, that the page scrolls over, plus a short bg-0 wash along the top
+   so the light never draws a seam against the solid header. A fixed
+   pseudo-element rather than background-attachment:fixed, which iOS Safari
+   does not render reliably. Keep in step with body::before in the
+   harvia-labs repo's styles.css. */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    linear-gradient(to bottom,var(--bg-0) 0%,rgba(10,4,5,0) 100%),
+    radial-gradient(ellipse 105% 62% at 22% 46%,
+      rgba(237,28,36,.44) 0%,
+      rgba(219,26,29,.34) 20%,
+      rgba(184,22,22,.23) 38%,
+      rgba(126,17,16,.12) 58%,
+      rgba(64,10,9,.04) 78%,
+      transparent 100%);
+  background-size:100% 180px,100% 100%;
+  background-position:top center,center;
+  background-repeat:no-repeat,no-repeat;
 }
 
 ::selection{background:var(--harvia-red);color:var(--natural-white);}
@@ -93,25 +111,23 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
   background:var(--bg-0);
   border-bottom:1px solid transparent;
   display:flex;align-items:center;
-  padding-right:var(--gutter);
+  padding:0 var(--gutter);
+  overflow:visible;
   transition:border-color .2s;
 }
-.site-header.is-scrolled{border-bottom-color:var(--line);}
+/* Fading in waits out the logo's .35s shrink: until it lands at 72px it
+   overhangs this edge, and a hairline across the wordmark looks broken.
+   Fading out is immediate, so the line is gone before the logo grows back. */
+.site-header.is-scrolled{border-bottom-color:var(--line);transition-delay:.3s;}
 
-/* The logo asset carries a transparent margin around the red square
-   (273x273 inside a 283x283 canvas, inset 6/7/4/3). The crop box below
-   scales and offsets it so the red bleeds a fraction of a pixel past every
-   edge — on a dark header any transparent sliver would read as a gap. */
-.logo-link{display:block;flex-shrink:0;line-height:0;}
-.logo-crop{display:block;width:var(--header-h);height:var(--header-h);overflow:hidden;}
-.logo{display:block;width:76px;height:76px;margin:-2.2px 0 0 -2px;}
+/* Same Harvia Labs logo and behaviour as the harvialabs.com header: anchored
+   to the top, 96px tall so it hangs 24px below the 72px bar, shrinking to
+   the bar's height once the page scrolls. */
+.logo-link{display:inline-flex;align-self:flex-start;flex-shrink:0;line-height:0;transition:opacity .2s;}
+.logo-link:hover{opacity:.85;}
+.logo{display:block;height:96px;width:auto;transition:height .35s ease;}
+.site-header.is-scrolled .logo{height:var(--header-h);}
 
-.header-title{
-  font-family:var(--font-display);font-weight:700;
-  font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--text);
-  padding-left:1.25rem;
-}
 .header-action{margin-left:auto;}
 
 /* ---------------------------------------------------------------- layout */
@@ -305,7 +321,10 @@ tr:last-child td{border-bottom:none;}
 
 @media (max-width:720px){
   main{padding:calc(var(--header-h) + 32px) var(--gutter) 48px;}
-  .header-title{font-size:.78rem;padding-left:.9rem;}
+  /* On phones the logo sits flush in the top-left corner at the bar's
+     height and never changes size on scroll, as on harvialabs.com. */
+  .logo-link{align-self:center;margin-left:calc(-1 * var(--gutter));}
+  .logo,.site-header.is-scrolled .logo{height:var(--header-h);}
   .card-body{padding:1.4rem 1.15rem;}
   .footer-row{flex-direction:column;align-items:flex-start;gap:1rem;}
   .footer-meta{font-size:.8rem;}

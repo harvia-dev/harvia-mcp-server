@@ -47,16 +47,9 @@ const SETUP_CSS = `
 .ic{font-size:.85em;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:.08em .38em;color:var(--text);word-break:break-word;}
 
 /* ---- overview (landing) */
-body.landing{
-  background-image:
-    radial-gradient(70% 520px at 50% 0%,rgba(237,28,36,.30) 0%,rgba(237,28,36,.10) 45%,rgba(237,28,36,0) 75%),
-    radial-gradient(75% 50% at 50% 34%,rgba(237,28,36,.18) 0%,rgba(237,28,36,.07) 44%,rgba(237,28,36,0) 76%);
-  background-repeat:no-repeat,repeat-y;
-  background-size:100% 900px,100% 100dvh;
-}
 .ov{width:100%;max-width:820px;text-align:center;}
 .ov h1{font-size:clamp(2.4rem,6vw,3.75rem);font-weight:700;letter-spacing:-.035em;line-height:1.04;margin-bottom:1rem;}
-.ov .subtitle{max-width:52ch;font-size:1rem;margin:0 auto;}
+.ov .subtitle{max-width:52ch;font-size:1rem;margin:0 auto;color:var(--text);}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,160px));justify-content:center;gap:.75rem;margin-top:2.5rem;}
 .card-app{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;
